@@ -479,3 +479,44 @@ def build_station(st):
                 "tmax": pettitt_test([a.get("txm") for a in ag], [a["year"] for a in ag])}
     }
 
+# ===== Auto timestamps em TODAS as abas do XLSX =====
+def _ensure_ts(df, sheet=""):
+    if df is None or len(df) == 0:
+        return df
+    df = df.copy()
+    cols = set(df.columns)
+    add = {}
+    if "m" in cols:
+        m_raw = df["m"]
+        m = (m_raw.dt.strftime("%Y-%m")
+             if pd.api.types.is_datetime64_any_dtype(m_raw)
+             else m_raw.astype(str).str[:7])
+        if "ano" not in cols: add["ano"] = pd.to_numeric(m.str[:4], errors="coerce").astype("Int64")
+        if "mes" not in cols: add["mes"] = pd.to_numeric(m.str[5:7], errors="coerce").astype("Int64")
+        if "data" not in cols: add["data"] = m + "-01"
+    elif "date" in cols:
+        d = pd.to_datetime(df["date"], errors="coerce")
+        if "ano" not in cols: add["ano"] = d.dt.year.astype("Int64")
+        if "mes" not in cols: add["mes"] = d.dt.month.astype("Int64")
+    elif "year" in cols:
+        y = pd.to_numeric(df["year"], errors="coerce").astype("Int64")
+        if "ano" not in cols: add["ano"] = y
+        if "data" not in cols: add["data"] = y.astype(str) + "-01-01"
+    elif "mo" in cols:
+        mo = pd.to_numeric(df["mo"], errors="coerce").astype("Int64")
+        if "mes" not in cols: add["mes"] = mo
+        if "mes_nome" not in cols:
+            nomes = {1:"jan",2:"fev",3:"mar",4:"abr",5:"mai",6:"jun",
+                     7:"jul",8:"ago",9:"set",10:"out",11:"nov",12:"dez"}
+            add["mes_nome"] = mo.map(nomes)
+    for k, v in add.items():
+        df[k] = v
+    order = [c for c in ["data","date","ano","mes","mes_nome"] if c in df.columns]
+    rest = [c for c in df.columns if c not in order]
+    return df[order + rest]
+
+_pd_to_excel_orig = pd.DataFrame.to_excel
+def _to_excel_ts(self, writer, sheet_name="Sheet1", **kw):
+    return _pd_to_excel_orig(self.pipe(_ensure_ts), writer, sheet_name=sheet_name, **kw)
+pd.DataFrame.to_excel = _to_excel_ts
+# ===== fim =====

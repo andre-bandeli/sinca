@@ -444,7 +444,12 @@ def build_station(st):
         d = df.reset_index()
         cols = [c for c in ["date", "pr", "tx", "tn", "ta", "ur", "rs", "eto"] if c in d.columns]
         d[cols].to_excel(w, sheet_name="Diario", index=False)
-        pd.DataFrame(m_rows).to_excel(w, sheet_name="Mensal", index=False)
+        mdf = pd.DataFrame(m_rows)
+        if len(mdf) and "m" in mdf.columns:
+            mdf.insert(0, "data", mdf["m"] + "-01")
+            mdf.insert(1, "ano", mdf["m"].str[:4].astype(int))
+            mdf.insert(2, "mes", mdf["m"].str[5:7].astype(int))
+        mdf.to_excel(w, sheet_name="Mensal", index=False)
         pd.DataFrame(A).to_excel(w, sheet_name="ETCCDI_Anual", index=False)
         pd.DataFrame(ag).to_excel(w, sheet_name="Agro", index=False)
         if oni:

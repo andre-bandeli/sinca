@@ -355,6 +355,18 @@ details{margin:6px 0}summary{cursor:pointer;color:var(--mu)}
   <button class="btn" onclick="tex()">LaTeX (ETCCDI)</button>
   <button class="btn" onclick="reportPDF()" data-i="b_rep"></button>
   <button class="btn" onclick="window.print()">PDF (print)</button>
+</div>
+<div class="row">
+  <div class="dd">
+    <button class="btn" onclick="toggleDD(event)">Série completa ▾</button>
+    <div class="dd-menu">
+      <button onclick="csvFull('daily');closeDD(event)">Diária (CSV)</button>
+      <button onclick="csvFull('monthly');closeDD(event)">Mensal (CSV)</button>
+      <button onclick="csvFull('annual');closeDD(event)">ETCCDI anual (CSV)</button>
+      <button onclick="csvFull('agro');closeDD(event)">Agro (CSV)</button>
+      <button onclick="csvFull('oni');closeDD(event)">ONI (CSV)</button>
+    </div>
+  </div>
 </div></div></div>
 <div class="card"><div class="hd"><span data-i="c_x2"></span></div><div class="bd"><table class="d" id="tx"></table></div></div></div></div>
 </div>
@@ -875,62 +887,107 @@ async function snap(data,o,w,h){const d=document.createElement('div');d.style.cs
  await Plotly.newPlot(d,data,lay2,{staticPlot:true});
  const u=await Plotly.toImage(d,{format:'png',width:w,height:h,scale:2});
  Plotly.purge(d);d.remove();return u}
-async function reportPDF(){if(!window.jspdf){alert('jsPDF indisponível');return}
- const {R,cl,s}=prep(),J=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M;let y=M,pg=1;
- const foot=()=>{J.setFontSize(7);J.setTextColor(110);J.text(`SINCA · ${D.titulo||D.nome} (Embrapa/UFPel/INMET) · ONI NOAA CPC · dados até ${D.last} · gerado ${D.gen} · sha256 ${D.hash} · pág. ${pg}`,M,289);J.setTextColor(0)};
- const np=()=>{foot();J.addPage();pg++;y=M};
- const tx=(str,sz,b)=>{J.setFont('helvetica',b?'bold':'normal');J.setFontSize(sz);const ln=J.splitTextToSize(str,CW);if(y+ln.length*sz*.42>282)np();J.text(ln,M,y);y+=ln.length*sz*.42+2};
- let x=M;for(const k of['cepagri','unicamp','embrapa']){const u=(D.LOGOS||{})[k];if(u){const [iw,ih]=await imgSize(u),h=10,w2=Math.min(34,h*iw/ih);try{J.addImage(u,'PNG',x,y,w2,h)}catch(e){}x+=w2+6}}
- if(x>M)y+=13;
- tx(`SINCA — Sistema Interestadual de Clima e Agrometeorologia — Relatório El Niño 2026/27 em ${D.nome||'Pelotas (RS)'}`,14,1);
- tx(`Série diária: ${D.M[0].m} a ${D.last}. Referência mensal: ${s.nr=='OF'?'normal oficial 1971–2000':'amostral '+s.b0+'–'+s.b1}. Fonte: Embrapa Clima Temperado/UFPel/INMET; ONI: NOAA CPC.`,9);
- const lm=[...R].reverse().find(r=>r.ta!=null||r.pr!=null)||{};
- tx(`1. Último mês disponível (${lm.m||'—'})`,11,1);
- const w1=[70,38,38,36];
- const row=(a,w,b)=>{let xx=M;J.setFont('helvetica',b?'bold':'normal');J.setFontSize(8);a.forEach((c,i)=>{J.text(String(c),xx+1,y);xx+=w[i]});J.line(M,y+1.5,M+CW,y+1.5);y+=5.5};
- row(['Variável','Mês','Normal','Δ'],w1,1);
- [['Temp. média (°C)','ta',1],['Temp. máx. média (°C)','tx',1],['Temp. mín. média (°C)','tn',1],['Precipitação (mm)','pr',1],['Umidade relativa (%)','ur',0],['Radiação solar (MJ/m²/dia)','rs',1]].forEach(([n,k,d])=>{const c=(cl[lm.mo]||{})[k],v=lm[k];row([n,fm(v,d),fm(c,d),v!=null&&c!=null?(v-c>=0?'+':'')+fm(v-c,d):'—'],w1)});
- y+=3;
- const ks=Object.keys(D.ONI).sort(),km=ks[ks.length-1]||'',lo=km?D.ONI[km]:null;
- tx(`2. Estado ENSO (ONI Niño 3.4): ${lo==null?'—':(lo>=0.5?'El Niño':lo<=-0.5?'La Niña':'Neutro')} (${fm(lo,2)} °C em ${km})`,11,1);
- const oniP=Object.entries(D.ONI).filter(([m])=>m>='1998-01').map(([m,v])=>({m,v}));
- const u1=await snap([{x:oniP.map(o=>o.m+'-01'),y:oniP.map(o=>o.v),mode:'lines',line:{color:'#111',width:1.5},name:'ONI'}],{shapes:shapes(D.M.filter(r=>r.m>='1998-01')),yaxis:{title:'ONI (°C)'},showlegend:false},900,320);
- tx('Figura 1. ONI (Niño 3.4, NOAA) e fases El Niño (laranja) / La Niña (azul).',9,1);if(y+CW*320/900>270)np();
- J.addImage(u1,'PNG',M,y,CW,CW*320/900);y+=CW*320/900+4;
- tx('3. Comparação de eventos El Niño (jul–jun)',11,1);
- const evs=[1997,2002,2009,2015,2023,2026],we=[30,22,26,48,48];
- row(['Evento','ONI pico','Meses válidos','Chuva vs normal','ΔT média (°C)'],we,1);
- evs.forEach(y0=>{const rs=R.filter(r=>(r.y==y0&&r.mo>=7)||(r.y==y0+1&&r.mo<=6)),v=rs.filter(r=>r.pr!=null&&r.cpr!=null);
-  const pp=v.length?100*(v.reduce((a,r)=>a+r.pr,0)/v.reduce((a,r)=>a+r.cpr,0)-1):null,tt=avg(rs.filter(r=>r.ata!=null).map(r=>r.ata)),pk=Math.max(...rs.filter(r=>r.oni!=null).map(r=>r.oni),-99);
-  row([`${y0}/${y0+1}`,pk>-90?fm(pk,2):'—',`${v.length}/12`,fm(pp,0)+' %',fm(tt,2)],we)});
- y+=3;
- const u2=await snap(evTr(R,cl),{xaxis:{type:'category'},yaxis:{title:'Chuva acumulada (mm)'}},900,360);
- tx('Figura 2. Chuva acumulada desde julho do ano de início por evento vs. normal.',9,1);if(y+CW*360/900>270)np();
- J.addImage(u2,'PNG',M,y,CW,CW*360/900);y+=CW*360/900+4;
- np();
- tx('4. Tendências anuais (Sen slope por década, IC 95%, Mann-Kendall p)',11,1);
- const ysT=[...new Set(D.M.filter(r=>r.ta!=null).map(r=>+r.m.slice(0,4)))].sort((a,b)=>a-b);
- const annT=ysT.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.ta!=null).map(r=>r.ta);return a.length>=8?avg(a):null});
- const ysP=[...new Set(D.M.filter(r=>r.pr!=null).map(r=>+r.m.slice(0,4)))].sort((a,b)=>a-b);
- const annP=ysP.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.pr!=null).map(r=>r.pr);return a.length>=8?a.reduce((x,z)=>x+z,0):null});
- const TT=trend(ysT,annT),TP=trend(ysP,annP);
- const keyIdx=['SU','TR','FD','TX90p','TN90p','TX10p','TN10p','WSDI','DTR','Rx1day','Rx5day','R20mm','CDD','CWD','PRCPTOT'];
- const wt=[32,18,22,22,22,20];row(['Índice','Unid.','Média','Sen/dec','IC95%','p'],wt,1);
- row(['Temp. média anual','°C',fm(avg(annT.filter(v=>v!=null)),2),TT?fm(TT.sen*10,2):'—',TT?`${fm(TT.lo*10,2)}; ${fm(TT.hi*10,2)}`:'—',TT?fm(TT.p,3):'—'],wt);
- row(['Precip. total anual','mm',fm(avg(annP.filter(v=>v!=null)),1),TP?fm(TP.sen*10,1):'—',TP?`${fm(TP.lo*10,1)}; ${fm(TP.hi*10,1)}`:'—',TP?fm(TP.p,3):'—'],wt);
- keyIdx.forEach(code=>{const meta=D.META.find(m=>m[0]==code);if(!meta)return;
-  const vals=D.A.filter(a=>a[code]!=null).map(a=>({y:a.year,v:a[code]}));if(vals.length<5)return;
-  const T=trend(vals.map(o=>o.y),vals.map(o=>o.v));if(T)row([code,meta[3],fm(avg(vals.map(o=>o.v)),1),fm(T.sen*10,2),`${fm(T.lo*10,2)}; ${fm(T.hi*10,2)}`,fm(T.p,3)],wt)});
- y+=3;
- const u3=await snap([{x:ysT,y:annT,mode:'markers+lines',line:{color:'#B2182B'},name:'Temp. média'}],{yaxis:{title:'°C'},showlegend:false},900,300);
- tx('Figura 3. Temperatura média anual.',9,1);if(y+CW*300/900>270)np();J.addImage(u3,'PNG',M,y,CW,CW*300/900);y+=CW*300/900+4;
- const u4=await snap([{x:ysP,y:annP,mode:'markers+lines',line:{color:'#01665E'},name:'Precipitação total'}],{yaxis:{title:'mm'},showlegend:false},900,300);
- tx('Figura 4. Precipitação total anual (a partir de 1998).',9,1);if(y+CW*300/900>270)np();J.addImage(u4,'PNG',M,y,CW,CW*300/900);y+=CW*300/900+4;
- np();
- tx('5. Metodologia e limitações',11,1);
- tx('• Dados diários: boletins agroclimatológicos da Estação Agroclimatológica de Pelotas (Embrapa Clima Temperado/UFPel/INMET). 1971–1997: série histórica de temperatura (estação antiga, 2 m, sem ajuste de homogeneização); sem chuva antes de 1998.\n• Índices ETCCDI calculados sobre a série diária; percentis TX/TN com base 1971–2000 (janela 5 dias); chuva com base 1998–2020; sem bootstrap in-base.\n• Tendências: Sen slope com IC 95% e Mann-Kendall com inflação de variância lag-1 (aproximação).\n• ONI: NOAA CPC; El Niño (≥+0,5), La Niña (≤−0,5). Normais mensais: 1971–2000 (oficial) ou amostral selecionada.\n• Dados e código: repositório local agromet; gerado automaticamente.',8);
- tx('Referências: Karl et al. (1999); Peterson et al. (2001); Zhang et al. (2005); NOAA CPC.',8);
- foot();J.save(`sinca_relatorio_el_nino_${(D.nome||'pelotas').replace(/\W+/g,'_')}.pdf`)}
+async function reportPDF(){
+  if(!window.jspdf){alert('jsPDF indisponível');return}
+  try{ rOverview(); }catch(e){}
+  try{ rSeries(); }catch(e){}
+  try{ rSeason(); }catch(e){}
+  try{ rEnso(); }catch(e){}
+  try{ rAgro(); }catch(e){}
+  try{ rQual(); }catch(e){}
+  await new Promise(r=>setTimeout(r,400));
+
+  const {R,cl,s}=prep();
+  const J=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+  const W=210,M=14,CW=W-2*M; let y=M,pg=1;
+  const foot=()=>{J.setFontSize(7);J.setTextColor(110);
+    J.text(`SINCA · ${D.titulo||D.nome} (Embrapa/UFPel/INMET) · ONI NOAA CPC · dados até ${D.last} · gerado ${D.gen} · sha256 ${D.hash} · pág. ${pg}`,M,289);J.setTextColor(0)};
+  const np=()=>{foot();J.addPage();pg++;y=M};
+  const tx=(str,sz,b)=>{J.setFont('helvetica',b?'bold':'normal');J.setFontSize(sz);
+    const ln=J.splitTextToSize(str,CW);
+    if(y+ln.length*sz*0.42>282)np();
+    J.text(ln,M,y);y+=ln.length*sz*0.42+2};
+  const row=(a,w,b)=>{let xx=M;J.setFont('helvetica',b?'bold':'normal');J.setFontSize(8);
+    a.forEach((c,i)=>{J.text(String(c),xx+1,y);xx+=w[i]});
+    J.line(M,y+1.5,M+CW,y+1.5);y+=5.5};
+
+  let xlogo=M;
+  for(const k of ['cepagri','unicamp','embrapa']){
+    const u=(D.LOGOS||{})[k];
+    if(u){
+      try{
+        const [iw,ih]=await imgSize(u),h=10,w2=Math.min(34,h*iw/ih);
+        J.addImage(u,'PNG',xlogo,y,w2,h);xlogo+=w2+6;
+      }catch(e){}
+    }
+  }
+  if(xlogo>M)y+=13;
+
+  tx('SINCA — Sistema Interestadual de Clima e Agrometeorologia — Relatório técnico',14,1);
+  tx(`Estação: ${D.titulo||D.nome} (${D.coord||''}) · série ${D.M[0]?D.M[0].m:''} a ${D.last} · referência ${s.nr==='OF'?'1971–2000 (oficial)':'amostral '+s.b0+'–'+s.b1}`,9);
+
+  const lm=[...R].reverse().find(r=>r.ta!=null||r.pr!=null)||{};
+  tx(`1. Último mês disponível (${lm.m||'—'})`,11,1);
+  const w1=[70,38,38,36];row(['Variável','Mês','Normal','Δ'],w1,1);
+  [['Temp. média (°C)','ta',1],['Temp. máx. média (°C)','tx',1],['Temp. mín. média (°C)','tn',1],
+   ['Precipitação (mm)','pr',1],['Umidade relativa (%)','ur',0],['Radiação solar (MJ/m²/dia)','rs',1]]
+   .forEach(([n,k,d])=>{const c=(cl[lm.mo]||{})[k],v=lm[k];
+     row([n,fm(v,d),fm(c,d),v!=null&&c!=null?(v-c>=0?'+':'')+fm(v-c,d):'—'],w1)});
+  y+=3;
+
+  const ks=Object.keys(D.ONI||{}).sort(),km=ks[ks.length-1]||'',lo=km?D.ONI[km]:null;
+  tx(`2. Estado ENSO (ONI Niño 3.4): ${lo==null?'—':(lo>=0.5?'El Niño':lo<=-0.5?'La Niña':'Neutro')} (${fm(lo,2)} °C em ${km})`,11,1);
+
+  tx('3. Comparação de eventos El Niño (jul–jun)',11,1);
+  const evs=[1997,2002,2009,2015,2023,2026],we=[30,22,26,48,48];
+  row(['Evento','ONI pico','Meses válidos','Chuva vs normal','ΔT média (°C)'],we,1);
+  evs.forEach(y0=>{
+    const rs=R.filter(r=>(r.y==y0&&r.mo>=7)||(r.y==y0+1&&r.mo<=6));
+    const v=rs.filter(r=>r.pr!=null&&r.cpr!=null);
+    const pp=v.length?100*(v.reduce((a,r)=>a+r.pr,0)/v.reduce((a,r)=>a+r.cpr,0)-1):null;
+    const tt=avg(rs.filter(r=>r.ata!=null).map(r=>r.ata));
+    const pk=Math.max(...rs.filter(r=>r.oni!=null).map(r=>r.oni),-99);
+    row([`${y0}/${y0+1}`,pk>-90?fm(pk,2):'—',`${v.length}/12`,fm(pp,0)+' %',fm(tt,2)],we);
+  });
+  y+=3;
+
+  tx('4. Gráficos do painel (exceto extremos ETCCDI)',11,1);
+  const skip=new Set(['plE1','plE2','plE3','plE4']);
+  const ids=['plS1','plS2','plS3','plOv1','plOv2','plOv3',
+    'plZ1','plZ2','plZ3','plZ4','plZ5',
+    'plN1','plN2','plN3','plN4','plN5','plN6',
+    'plAspi','plAspei','plAchill',
+    'plA1','plA1z','plA2t','plA1g','plA2h','plA2','plA2e','plA2w','plA3','plQ1'];
+  let figN=1;
+  for(const id of ids){
+    if(skip.has(id))continue;
+    const el=$(id);if(!el||!el.data||!el.data.length)continue;
+    const card=el.closest('.card');
+    const title=(card&&card.querySelector('.hd span'))?card.querySelector('.hd span').textContent:id;
+    let h=340;
+    const tr0=el.data[0];
+    if(tr0&&tr0.type==='heatmap'&&Array.isArray(tr0.y))h=Math.min(720,Math.max(320,tr0.y.length*13+90));
+    let img=null;
+    try{img=await snap(el.data,el.layout,900,h)}catch(e){}
+    if(!img)continue;
+    const hmm=CW*h/900;
+    if(y+hmm+10>275)np();
+    tx(`Figura ${figN} — ${title}`,8,1);
+    J.addImage(img,'PNG',M,y,CW,hmm);
+    y+=hmm+6;figN++;
+  }
+
+  if(y>230)np();
+  tx('5. Metodologia e limitações',11,1);
+  tx('• Dados diários: boletins agroclimatológicos da Estação Agroclimatológica de Pelotas (Embrapa Clima Temperado/UFPel/INMET). 1971–1997: série histórica (estação antiga, 2 m); sem chuva antes de 1998.',8);
+  tx('• Índices ETCCDI: percentis TX/TN base 1971–2000 (janela 5 d); chuva base 1998–2020; sem bootstrap in-base.',8);
+  tx('• Tendências: Sen slope (IC 95%) e Mann-Kendall (autocorrelação lag-1). Horas de Frio: Damário (1998), Monteiro-Farias (2013); ZARC Portaria SPA/MAPA 7/2023.',8);
+  tx('• SPI (McKee 1993) e SPEI (Vicente-Serrano 2010) via percentil Gringorten→normal 1/3/6/12 m; Pettitt (1979). ONI: NOAA CPC.',8);
+  tx('Referências: Karl et al. (1999); Peterson et al. (2001); Zhang et al. (2005); McKee et al. (1993); Vicente-Serrano et al. (2010); Pettitt (1979); Hargreaves & Samani (1985); Bandeli Jr. & Ávila (2025).',8);
+
+  foot();
+  J.save(`sinca_relatorio_${(D.nome||'pelotas').replace(/\W+/g,'_')}.pdf`);
+}
 function updateHeader(){const st=st; // placeholder
 }
 function updHead(){
@@ -966,4 +1023,69 @@ function closeDD(ev){if(ev)ev.stopPropagation();document.querySelectorAll('.dd.o
 document.addEventListener('click',e=>{document.querySelectorAll('.dd.open').forEach(d=>{if(!d.contains(e.target))d.classList.remove('open')})});
 
 init();
+
+/* ===== Overrides: exports com timestamp + série completa ===== */
+function csvP(id){
+  const g=$(id), rows=['data,trace,x,y,z'];
+  g.data.forEach(tr=>{
+    if(tr.type==='heatmap'){
+      tr.z.forEach((r,i)=>r.forEach((v,j)=>{
+        const x=tr.x[j], y=tr.y[i]; let dt='';
+        if(/^\d{4}$/.test(String(y)) && /^\d{2}$/.test(String(x))) dt=`${y}-${x}-01`;
+        else if(/^\d{4}-\d{2}/.test(String(x))) dt=String(x).slice(0,10);
+        rows.push([dt, tr.name||'heat', x, y, v??''].join(','));
+      }));
+    } else {
+      (tr.x||[]).forEach((x,i)=>{
+        let dt='';
+        if(/^\d{4}-\d{2}/.test(String(x))) dt=String(x).slice(0,10);
+        rows.push([dt, tr.name||'', x, tr.y?tr.y[i]??'':'', ''].join(','));
+      });
+    }
+  });
+  dl(`sinca_${D.id}_${id}.csv`, rows.join('\n'), 'text/csv');
+}
+function csvM(){
+  const {P,pass}=prep();
+  const cols=['data','ano','mes','m','pr_mm','ta','tx','tn','ur','rs_MJ','eto','rx1','hot','cold','chill_m','oni','fase','cpr','cta','apr','ppc','ata'];
+  const rows=[cols.join(',')];
+  P.filter(pass).forEach(r=>{
+    rows.push([(r.m||'')+'-01', r.y, pad(r.mo), r.m, r.pr, r.ta, r.tx, r.tn, r.ur, r.rs, r.eto,
+               r.rx1, r.hot, r.cold, r.chill_m, r.oni, r.ph, r.cpr, r.cta, r.apr, r.ppc, r.ata]
+      .map(v=>v==null?'':(typeof v==='number'?+v.toFixed(3):v)).join(','));
+  });
+  dl(`sinca_${D.id}_mensal.csv`, rows.join('\n'), 'text/csv');
+}
+function csvFull(kind){
+  const out=[];
+  if(kind==='daily'){
+    out.push('data,pr_mm,tmax,tmin,tmean,ur,rs_MJ,eto');
+    (D.DAILY||[]).forEach(r=>out.push(r.map(v=>v==null?'':v).join(',')));
+    dl(`sinca_${D.id}_serie_diaria.csv`, out.join('\n'), 'text/csv');
+  } else if(kind==='monthly'){
+    out.push('data,ano,mes,m,pr_mm,ta,tx,tn,ur,rs_MJ,eto,rx1,hot,cold,chill_m,oni,fase');
+    (D.M||[]).forEach(r=>{
+      const o=D.ONI?D.ONI[r.m]:null;
+      const ph=(o==null)?'':(o>=0.5?'EL':o<=-0.5?'LA':'NE');
+      out.push([(r.m||'')+'-01', (r.m||'').slice(0,4), (r.m||'').slice(5,7), r.m, r.pr, r.ta, r.tx, r.tn, r.ur, r.rs, r.eto, r.rx1, r.hot, r.cold, r.chill_m, o, ph]
+        .map(v=>v==null?'':(typeof v==='number'?+v.toFixed(3):v)).join(','));
+    });
+    dl(`sinca_${D.id}_serie_mensal.csv`, out.join('\n'), 'text/csv');
+  } else if(kind==='annual'){
+    out.push('ano,'+D.META.map(m=>m[0]).join(','));
+    (D.A||[]).forEach(a=>out.push([a.year].concat(D.META.map(m=>a[m[0]]))
+      .map(v=>v==null?'':(typeof v==='number'?+v.toFixed(3):v)).join(',')));
+    dl(`sinca_${D.id}_etccdi_anual.csv`, out.join('\n'), 'text/csv');
+  } else if(kind==='agro'){
+    out.push('ano,gdd5,gdd10,gdd15,chill,fd,first,last,heat30,heat35,txm,tnm,hf_dam,hf_mon,t5,t12,zarc,eto,wb');
+    (D.AG||[]).forEach(a=>out.push([a.year,a.gdd5,a.gdd10,a.gdd15,a.chill,a.fd,a.first,a.last,a.heat30,a.heat35,a.txm,a.tnm,a.hf_dam,a.hf_mon,a.t5,a.t12,a.zarc,a.eto,a.wb]
+      .map(v=>v==null?'':(typeof v==='number'?+v.toFixed(2):v)).join(',')));
+    dl(`sinca_${D.id}_agro.csv`, out.join('\n'), 'text/csv');
+  } else if(kind==='oni'){
+    out.push('data,oni');
+    Object.keys(D.ONI||{}).sort().forEach(m=>out.push([(m||'')+'-01', D.ONI[m]].join(',')));
+    dl(`sinca_${D.id}_oni.csv`, out.join('\n'), 'text/csv');
+  }
+}
+
 </script></body></html>

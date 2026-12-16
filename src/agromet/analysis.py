@@ -441,23 +441,30 @@ def build_station(st):
     ag = agro(df)
     xlsx_name = f"serie_historica_{st['id']}.xlsx"
     with pd.ExcelWriter(D / xlsx_name, engine="openpyxl") as w:
-        d = df.reset_index()
-        cols = [c for c in ["date", "pr", "tx", "tn", "ta", "ur", "rs", "eto"] if c in d.columns]
-        d[cols].to_excel(w, sheet_name="Diario", index=False)
+        def aba(t, ts, nome):
+            t = t.drop(columns=[c for c in ("timestamp", "data", "date", "m", "month", "year") if c in t.columns])
+            t.insert(0, "timestamp", list(ts))
+            t.to_excel(w, sheet_name=nome, index=False)
+            w.sheets[nome].column_dimensions["A"].width = 12
+            for (c,) in w.sheets[nome].iter_rows(min_row=2, max_col=1):
+                c.number_format = "yyyy-mm-dd"
+
+        aba(df[["pr", "tx", "tn", "ta", "ur", "rs", "eto"]], df.index, "Diario")
         mdf = pd.DataFrame(m_rows)
-        if len(mdf) and "m" in mdf.columns:
-            mdf.insert(0, "data", mdf["m"] + "-01")
-            mdf.insert(1, "ano", mdf["m"].str[:4].astype(int))
-            mdf.insert(2, "mes", mdf["m"].str[5:7].astype(int))
-        mdf.to_excel(w, sheet_name="Mensal", index=False)
-        pd.DataFrame(A).to_excel(w, sheet_name="ETCCDI_Anual", index=False)
-        pd.DataFrame(ag).to_excel(w, sheet_name="Agro", index=False)
+        meses = pd.to_datetime([r["m"] + "-01" for r in m_rows])
+        mdf.insert(0, "ano", meses.year)
+        mdf.insert(1, "mes", meses.month)
+        aba(mdf, meses, "Mensal")
+        for nome, linhas in (("ETCCDI_Anual", A), ("Agro", ag)):
+            t = pd.DataFrame(linhas)
+            anos = [r["year"] for r in linhas]
+            t.insert(0, "ano", anos)
+            aba(t, pd.to_datetime([f"{a}-01-01" for a in anos]), nome)
         if oni:
-            pd.DataFrame([{"month": k, "oni": v} for k, v in sorted(oni.items())]).to_excel(w, sheet_name="ONI", index=False)
-        nr = []
-        for mo, vals in norm.items():
-            row = {"month": f"{mo:02d}"}; row.update(vals); nr.append(row)
-        pd.DataFrame(nr).to_excel(w, sheet_name="Normais", index=False)
+            k = sorted(oni)
+            aba(pd.DataFrame({"oni": [oni[x] for x in k]}), pd.to_datetime([x + "-01" for x in k]), "ONI")
+        nr = [{"mes": mo, **vals} for mo, vals in norm.items()]
+        aba(pd.DataFrame(nr), [f"--{r['mes']:02d}" for r in nr], "Normais")
     res = {}
     rf = Path(st["resumo"])
     if rf.exists():
@@ -478,45 +485,3 @@ def build_station(st):
         "PET": {"tmin": pettitt_test([a.get("tnm") for a in ag], [a["year"] for a in ag]),
                 "tmax": pettitt_test([a.get("txm") for a in ag], [a["year"] for a in ag])}
     }
-
-# ===== Auto timestamps em TODAS as abas do XLSX =====
-def _ensure_ts(df, sheet=""):
-    if df is None or len(df) == 0:
-        return df
-    df = df.copy()
-    cols = set(df.columns)
-    add = {}
-    if "m" in cols:
-        m_raw = df["m"]
-        m = (m_raw.dt.strftime("%Y-%m")
-             if pd.api.types.is_datetime64_any_dtype(m_raw)
-             else m_raw.astype(str).str[:7])
-        if "ano" not in cols: add["ano"] = pd.to_numeric(m.str[:4], errors="coerce").astype("Int64")
-        if "mes" not in cols: add["mes"] = pd.to_numeric(m.str[5:7], errors="coerce").astype("Int64")
-        if "data" not in cols: add["data"] = m + "-01"
-    elif "date" in cols:
-        d = pd.to_datetime(df["date"], errors="coerce")
-        if "ano" not in cols: add["ano"] = d.dt.year.astype("Int64")
-        if "mes" not in cols: add["mes"] = d.dt.month.astype("Int64")
-    elif "year" in cols:
-        y = pd.to_numeric(df["year"], errors="coerce").astype("Int64")
-        if "ano" not in cols: add["ano"] = y
-        if "data" not in cols: add["data"] = y.astype(str) + "-01-01"
-    elif "mo" in cols:
-        mo = pd.to_numeric(df["mo"], errors="coerce").astype("Int64")
-        if "mes" not in cols: add["mes"] = mo
-        if "mes_nome" not in cols:
-            nomes = {1:"jan",2:"fev",3:"mar",4:"abr",5:"mai",6:"jun",
-                     7:"jul",8:"ago",9:"set",10:"out",11:"nov",12:"dez"}
-            add["mes_nome"] = mo.map(nomes)
-    for k, v in add.items():
-        df[k] = v
-    order = [c for c in ["data","date","ano","mes","mes_nome"] if c in df.columns]
-    rest = [c for c in df.columns if c not in order]
-    return df[order + rest]
-
-_pd_to_excel_orig = pd.DataFrame.to_excel
-def _to_excel_ts(self, writer, sheet_name="Sheet1", **kw):
-    return _pd_to_excel_orig(self.pipe(_ensure_ts), writer, sheet_name=sheet_name, **kw)
-pd.DataFrame.to_excel = _to_excel_ts
-# ===== fim =====

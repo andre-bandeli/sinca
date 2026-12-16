@@ -1,0 +1,14 @@
+README.md
+pyproject.toml
+src/agromet/__init__.py
+src/agromet/__main__.py
+src/agromet/analysis.py
+src/agromet/config.py
+src/agromet/extract.py
+src/agromet/template.html
+src/agromet.egg-info/PKG-INFO
+src/agromet.egg-info/SOURCES.txt
+src/agromet.egg-info/dependency_links.txt
+src/agromet.egg-info/requires.txt
+src/agromet.egg-info/top_level.txt
+tests/test_config.py

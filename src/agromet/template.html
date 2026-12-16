@@ -1,0 +1,969 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>SINCA — Sistema Interestadual de Clima e Agrometeorologia</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script>window.LF=window.L</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{--bg:#E6E9EC;--sf:#fff;--bd:#CBD2D9;--tx:#1A1D21;--mu:#6B7280;--am:#E8960C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:12px Roboto,system-ui,sans-serif}
+.top{display:flex;align-items:center;justify-content:space-between;background:var(--sf);border-bottom:1px solid var(--bd);padding:6px 14px;min-height:56px;position:sticky;top:0;z-index:9;gap:8px;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;min-width:0}
+.brand b{font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand small{color:var(--mu);font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.short-title{display:none}
+.tabs{display:flex;height:36px;overflow-x:auto;flex:1;min-width:120px}
+.tab{display:flex;align-items:center;padding:0 10px;cursor:pointer;color:var(--mu);border-bottom:2px solid transparent;white-space:nowrap;font-size:12px}
+.tab.on{color:var(--tx);font-weight:700;border-bottom-color:var(--am)}
+.top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.logos{display:flex;gap:8px;align-items:center;margin-right:4px;flex-shrink:0}
+.logos img{height:34px;max-width:120px;object-fit:contain}
+.btn{background:var(--sf);border:1px solid var(--bd);border-radius:2px;padding:5px 9px;font:500 11px Roboto;cursor:pointer;color:var(--tx);text-decoration:none;display:inline-flex;align-items:center;gap:4px}
+.btn.pri{background:#1A1D21;color:#fff;border-color:#1A1D21}.btn:hover{filter:brightness(.96)}
+.fb{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#F4F6F8;border-bottom:1px solid var(--bd);padding:7px 14px}
+.fg{display:flex;flex-direction:column;gap:2px}.fg label{font-size:10px;text-transform:uppercase;color:var(--mu);letter-spacing:.03em}
+select,input[type=month],input[type=number]{border:1px solid var(--bd);border-radius:2px;padding:3px 5px;font:11px Roboto;background:#fff}
+input[type=number]{width:62px}
+.kpis{display:grid;grid-template-columns:repeat(9,1fr);background:var(--sf);border-bottom:1px solid var(--bd)}
+.kpi{padding:9px 14px;border-right:1px solid var(--bd)}.kpi:last-child{border:0}
+.kl{font-size:10px;text-transform:uppercase;color:var(--mu);letter-spacing:.04em}
+.kv{font:700 22px 'Roboto Condensed',sans-serif;margin-top:1px}
+.ks{font-size:10px;color:var(--mu)}
+.wrap{padding:12px 14px 30px;max-width:1700px;margin:auto}
+.panel{display:none}.panel.on{display:block}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:2px;margin-bottom:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:7px 11px;border-bottom:1px solid var(--bd);font-weight:700;gap:8px;flex-wrap:wrap}
+.acts{display:flex;gap:3px;flex-shrink:0;flex-wrap:wrap}
+.acts button{font:10px Roboto;padding:2px 6px;border:1px solid var(--bd);background:#F8FAFC;border-radius:2px;cursor:pointer}
+.bd{padding:8px 10px}
+.plot{width:100%;height:360px}.plot.t{height:440px}
+.note{background:#FFFAF0;border-left:3px solid var(--am);padding:8px 12px;margin-bottom:12px;font-size:11px;line-height:1.5}
+table.d{width:100%;border-collapse:collapse;font-size:11px}
+table.d th{text-align:left;color:var(--mu);padding:5px 7px;border-bottom:1px solid var(--bd)}
+table.d td{padding:4px 7px;border-bottom:1px solid #EDF2F7}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.eg{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:8px;margin-bottom:12px;align-items:start}
+.ec{background:#fff;border:1px solid var(--bd);padding:7px 9px;cursor:pointer;min-height:78px;overflow:hidden}
+.ec.on{border:2px solid var(--am);padding:6px 8px;background:#FFFDF7}
+.ec-top{display:flex;justify-content:space-between;align-items:baseline}
+.ec b{font:700 14px 'Roboto Condensed'}.ec-name{font-size:10px;color:var(--mu);margin:2px 0}
+.ec-stat{font-size:10px;margin-top:2px}.sg{color:#0A8F3C;font-weight:700}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.enso-legend{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:#fff;border:1px solid var(--bd);padding:8px 12px;margin-bottom:10px;font-size:11px}
+.enso-legend .sw{width:14px;height:14px;display:inline-block;border-radius:2px;vertical-align:middle;margin-right:4px}
+.enso-legend .sw.el{background:rgba(213,94,0,.35);border:1px solid #D55E00}
+.enso-legend .sw.la{background:rgba(0,114,178,.25);border:1px solid #0072B2}
+.enso-legend .sw.ne{background:#f0f0f0;border:1px solid #999}
+.foot{padding:14px;border-top:1px solid var(--bd);background:var(--sf);font-size:11px;color:var(--mu);line-height:1.55}
+.ftg{display:none}
+details{margin:6px 0}summary{cursor:pointer;color:var(--mu)}
+#map{height:320px;border:1px solid var(--bd)}
+@media(max-width:1100px){.full-title{display:none}.short-title{display:inline}}
+@media(max-width:900px){
+ .top{height:auto;padding:6px 8px;gap:6px}
+ .brand b{font-size:11.5px}
+ .tabs{order:3;width:100%;height:auto}
+ .tab{padding:6px 8px;font-size:11px}
+ .fb{display:none;gap:6px;padding:6px 10px}.fb.open{display:flex}
+ .fg{flex:1 1 140px}
+ .ftg{display:inline-block}
+ .kpis{grid-template-columns:repeat(2,1fr)}
+ .kpi{padding:8px 10px;border-bottom:1px solid var(--bd)}
+ .kv{font-size:18px}
+ .wrap{padding:8px 10px}
+ .g2{grid-template-columns:1fr}
+ .plot{height:300px}.plot.t{height:360px}
+ .eg{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+ select,input[type=month],input[type=number]{font-size:16px;padding:6px 7px}
+ .btn{padding:7px 10px;font-size:11.5px}.acts button{padding:5px 8px;font-size:11px}
+ .logos img{height:28px;max-width:100px}
+ table.d{font-size:12px}
+}
+@media print{.top,.fb,.acts,.btn,.enso-legend{display:none!important}}
+
+
+
+.top{min-height:58px !important;padding:6px 14px !important;align-items:center !important;gap:10px !important}
+.brand{display:flex !important;align-items:center !important;flex-shrink:0 !important;padding-right:14px !important;margin-right:4px !important;border-right:1px solid var(--bd) !important;min-width:0 !important}
+.brand-title{display:flex !important;flex-direction:column !important;line-height:1.12 !important;font-family:'Roboto Condensed',sans-serif !important}
+.brand-title .bt-l1,
+.brand-title .bt-l2{display:block !important;font-size:11.5px !important;font-weight:700 !important;letter-spacing:.05em !important;text-transform:uppercase !important;color:#1A365D !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:320px !important}
+.brand-title .bt-l3{display:block !important;margin-top:3px !important;font-size:9.5px !important;font-weight:500 !important;color:#4A5568 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;max-width:320px !important;font-family:'Roboto',sans-serif !important}
+.brand-title .bt-l3 span{display:inline !important;max-width:none !important}
+.bt-sep{color:#A0AEC0 !important}
+.bt-coord{color:#6B7280 !important;font-weight:400 !important}
+.short-title{display:none !important}
+@media(max-width:1180px){
+  .full-title{display:none !important}
+  .short-title{display:flex !important}
+  .brand{border-right:0 !important;padding-right:4px !important}
+}
+@media(max-width:900px){
+  .brand-title .bt-l1,.brand-title .bt-l2{font-size:11px !important;max-width:200px !important}
+  .brand-title .bt-l3{font-size:9px !important;max-width:200px !important}
+}
+
+
+
+.top{min-height:72px !important;padding:8px 20px !important;gap:18px !important;align-items:center !important}
+.brand{padding-right:20px !important;margin-right:8px !important}
+.brand-title .bt-l1,.brand-title .bt-l2{font-size:14px !important;line-height:1.15 !important}
+.brand-title .bt-l3{font-size:10.5px !important;margin-top:4px !important}
+.tabs{gap:4px !important}
+.tab{padding:0 13px !important}
+.logos{gap:12px !important}
+.logos img{height:38px !important;max-width:145px !important}
+.logos img[alt="unicamp"]{height:52px !important;max-width:160px !important}
+.dd{position:relative;display:inline-block}
+.dd-menu{display:none;position:absolute;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--bd);min-width:190px;z-index:99;box-shadow:0 6px 18px rgba(0,0,0,.14);border-radius:2px;overflow:hidden}
+.dd.open .dd-menu{display:block}
+.dd-menu a,.dd-menu button{display:block;width:100%;text-align:left;padding:9px 12px;font:500 12px Roboto;color:var(--tx);text-decoration:none;background:#fff;border:0;border-bottom:1px solid #edf2f7;cursor:pointer}
+.dd-menu a:hover,.dd-menu button:hover{background:#F4F6F8}
+.dd-menu a:last-child,.dd-menu button:last-child{border-bottom:0}
+
+
+
+
+.foot .foot-logos{display:none}
+@media(max-width:900px){
+  html,body{overflow-x:hidden !important}
+  .top{display:flex !important;flex-wrap:wrap !important;min-height:auto !important;padding:6px 8px !important;gap:6px 8px !important;align-items:center !important}
+  .brand{order:0 !important;padding:0 !important;margin:0 !important;border:0 !important;flex:1 1 auto !important;min-width:100px !important}
+  .brand-title .bt-l1,.brand-title .bt-l2{font-size:11.5px !important;max-width:none !important;line-height:1.15 !important}
+  .brand-title .bt-l3{font-size:9.5px !important;max-width:none !important}
+  .bt-coord,.bt-sep{display:none !important}
+  .tabs{order:2 !important;flex:0 0 100% !important;width:100% !important;height:34px !important;overflow-x:auto !important;overflow-y:hidden !important;-webkit-overflow-scrolling:touch !important}
+  .tab{padding:6px 9px !important;font-size:11px !important;flex-shrink:0 !important}
+  .top-right{order:1 !important;flex-wrap:nowrap !important;gap:4px !important;margin-left:auto !important}
+  .top-right .logos{display:none !important}
+  .top-right .btn{padding:6px 8px !important;font-size:11px !important}
+  .top-right .btn.ftg{display:inline-block !important}
+  .fb{display:none !important;padding:8px 10px !important;gap:8px !important}
+  .fb.open{display:flex !important}
+  .fg{flex:1 1 100% !important;min-width:0 !important}
+  .fg>div{width:100% !important}
+  .fg label{font-size:9px !important}
+  select,input[type=month],input[type=number]{font-size:14px !important;padding:6px 6px !important;width:100% !important;box-sizing:border-box !important}
+  .kpis{grid-template-columns:1fr 1fr !important;gap:0 !important}
+  .kpi{padding:7px 9px !important;border-right:1px solid var(--bd) !important;border-bottom:1px solid var(--bd) !important}
+  .kpi:nth-child(2n){border-right:0 !important}
+  .kl{font-size:8.5px !important}
+  .kv{font-size:17px !important}
+  .ks{font-size:8.5px !important;line-height:1.2 !important}
+  .wrap{padding:6px 6px 20px !important}
+  .g2{grid-template-columns:1fr !important;gap:8px !important}
+  .card{margin-bottom:8px !important}
+  .hd{padding:6px 8px !important;font-size:11px !important;gap:4px !important;flex-wrap:wrap !important}
+  .acts{gap:2px !important;flex-wrap:wrap !important}
+  .acts button{font-size:9px !important;padding:3px 5px !important}
+  .bd{padding:5px !important;overflow-x:auto !important;-webkit-overflow-scrolling:touch !important}
+  .plot{height:250px !important}
+  .plot.t{height:300px !important}
+  .note{padding:6px 8px !important;font-size:10px !important;line-height:1.4 !important;margin-bottom:8px !important}
+  .eg{grid-template-columns:1fr 1fr !important;gap:5px !important}
+  .ec{min-height:58px !important;padding:5px 6px !important}
+  .ec b{font-size:12px !important}
+  .ec-name{font-size:8.5px !important;line-height:1.15 !important}
+  .ec-stat{font-size:9px !important}
+  table.d{font-size:10px !important}
+  table.d th,table.d td{padding:3px 4px !important}
+  .enso-legend{padding:6px 8px !important;gap:5px !important;font-size:10px !important;line-height:1.3 !important}
+  .enso-legend .ks{display:none !important}
+  .enso-legend b{display:block !important;width:100% !important;margin-bottom:2px !important}
+  .foot{padding:10px 8px !important;font-size:9.5px !important;line-height:1.45 !important}
+  .foot .foot-logos{display:flex !important;gap:8px !important;align-items:center !important;flex-wrap:wrap !important;margin-bottom:8px !important}
+  .foot .foot-logos img{height:28px !important;max-width:100px !important;object-fit:contain !important}
+  .foot .foot-logos img[alt="unicamp"]{height:34px !important;max-width:110px !important}
+  #map{height:220px !important}
+  .dd-menu{min-width:140px !important;right:0 !important}
+  .dd-menu a,.dd-menu button{padding:8px 10px !important;font-size:11px !important}
+}
+
+
+@media(max-width:1300px){.kpis{grid-template-columns:repeat(5,1fr)!important}.kpi:nth-child(5n){border-right:0!important}}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(3,1fr)!important}.kpi:nth-child(2n){border-right:1px solid var(--bd)!important}.kpi:nth-child(3n){border-right:0!important}.kpi:nth-last-child(-n+3){border-bottom:0!important}.kpi:nth-child(5n){border-right:1px solid var(--bd)!important}}
+
+
+
+
+.top{min-height:64px !important;padding:6px 18px !important;gap:14px !important;align-items:center !important;box-shadow:0 1px 0 rgba(0,0,0,0.04) !important}
+.brand{padding-right:18px !important;margin-right:6px !important;border-right:1px solid var(--bd) !important}
+.brand-title .bt-l1,.brand-title .bt-l2{font-size:16px !important;letter-spacing:.055em !important;line-height:1.12 !important;font-weight:700 !important;color:#1A365D !important}
+.brand-title .bt-l3{font-size:11px !important;margin-top:3px !important;letter-spacing:.01em !important;color:#4A5568 !important}
+.bt-sep{color:#A0AEC0 !important}
+.bt-coord{color:#6B7280 !important}
+.tab{padding:0 14px !important;font-weight:500 !important;letter-spacing:.015em !important;transition:color .15s, border-color .15s !important;font-size:12.5px !important}
+.tab:hover{color:var(--tx) !important}
+.tab.on{font-weight:700 !important}
+.tabs{gap:2px !important}
+.top-right{gap:8px !important}
+.top-right .btn{padding:5px 10px !important;font-size:11px !important;letter-spacing:.01em !important}
+.logos{gap:10px !important;align-items:center !important}
+.logos img{height:30px !important;max-width:120px !important;object-fit:contain !important}
+.logos img[alt="unicamp"]{height:38px !important;max-width:130px !important}
+@media(max-width:1180px){
+  .brand-title .bt-l1,.brand-title .bt-l2{font-size:14px !important}
+  .brand-title .bt-l3{font-size:10.5px !important}
+  .logos img{height:26px !important;max-width:100px !important}
+  .logos img[alt="unicamp"]{height:32px !important;max-width:110px !important}
+}
+@media(max-width:900px){
+  .brand-title .bt-l1,.brand-title .bt-l2{font-size:12.5px !important}
+  .brand-title .bt-l3{font-size:9.5px !important}
+  .logos img{height:24px !important;max-width:90px !important}
+  .logos img[alt="unicamp"]{height:28px !important;max-width:95px !important}
+}
+
+
+
+.brand-title .bt-l1, .brand-title .bt-l2{
+  -webkit-text-stroke: 0.30px currentColor !important;
+  letter-spacing: .052em !important;
+  font-weight: 700 !important;
+}
+@media(max-width:1180px){
+  .brand-title .bt-l1, .brand-title .bt-l2{-webkit-text-stroke: 0.26px currentColor !important}
+}
+@media(max-width:900px){
+  .brand-title .bt-l1, .brand-title .bt-l2{-webkit-text-stroke: 0.22px currentColor !important}
+}
+
+</style></head><body>
+<div class="top">
+ <div class="brand">
+  <div class="brand-title full-title">
+    <span class="bt-l1">Sistema Interestadual</span>
+    <span class="bt-l2">de Clima e Agrometeorologia</span>
+    <span class="bt-l3"><span class="st-name">Pelotas (RS)</span><span class="bt-sep"> · </span><span class="bt-coord" id="stCoord"></span></span>
+  </div>
+  <div class="brand-title short-title">
+    <span class="bt-l1">SINCA</span>
+    <span class="bt-l3"><span class="st-name">Pelotas (RS)</span></span>
+  </div>
+</div>
+ <div class="tabs" id="tabs"></div>
+ <div class="top-right">
+  <div class="logos" id="logos"></div>
+  <button class="btn ftg" onclick="document.querySelector('.fb').classList.toggle('open')" data-i="b_flt"></button>
+  <button class="btn pri" onclick="reportPDF()" data-i="b_rep"></button>
+  <div class="dd" id="ddData">
+    <button class="btn" onclick="toggleDD(event)">Baixar dados ▾</button>
+    <div class="dd-menu">
+      <a id="linkXlsx" href="serie_historica_pelotas.xlsx" download data-i="b_xlsx" onclick="closeDD(event)"></a>
+      <button onclick="csvM();closeDD(event)" data-i="b_csv"></button>
+    </div>
+  </div>
+ </div>
+</div>
+<div class="fb">
+ <div class="fg"><label data-i="f_est"></label><select id="fEst" onchange="switchStation(this.value)"></select></div>
+ <div class="fg"><label data-i="f_a"></label><input type="month" id="fA"></div>
+ <div class="fg"><label data-i="f_b"></label><input type="month" id="fB"></div>
+ <div class="fg"><label data-i="f_sc"></label><div><button class="btn" onclick="sr('12')" data-i="s12"></button> <button class="btn" onclick="sr('all')" data-i="sAll"></button></div></div>
+ <div class="fg"><label data-i="f_evt"></label><select id="fEvt" onchange="applyEvent()">
+  <option value="">—</option><option value="1997-07|1998-06">El Niño 1997/98</option>
+  <option value="2002-07|2003-06">El Niño 2002/03</option><option value="2009-07|2010-06">El Niño 2009/10</option>
+  <option value="2015-07|2016-06">El Niño 2015/16</option><option value="2023-07|2024-06">El Niño 2023/24</option>
+  <option value="2026-07|2027-06">El Niño 2026/27</option></select></div>
+ <div class="fg"><label data-i="f_se"></label><select id="fS"><option value="ALL" data-i="all"></option><option value="DJF">DJF</option><option value="MAM">MAM</option><option value="JJA">JJA</option><option value="SON">SON</option></select></div>
+ <div class="fg"><label data-i="f_base"></label><div><input type="number" id="b0" value="1998" min="1971"> – <input type="number" id="b1" value="2020" min="1971"></div></div>
+ <div class="fg"><label data-i="f_nrm"></label><select id="fN"><option value="OF" data-i="nOF"></option><option value="SA" data-i="nSA"></option></select></div>
+ <div class="fg"><label data-i="f_ph"></label><select id="fE"><option value="ALL" data-i="all"></option><option value="EL">El Niño (ONI ≥ +0,5)</option><option value="LA">La Niña (ONI ≤ −0,5)</option><option value="NE" data-i="NE"></option></select></div>
+ <div class="fg"><label data-i="f_lang"></label><select id="fL"><option value="pt">PT</option><option value="en">EN</option></select></div>
+</div>
+<div class="kpis" id="kpis"></div>
+<div class="wrap">
+<div class="panel on" id="p-overview"><div id="ovn"></div>
+<div class="card"><div class="hd"><span data-i="c_s1"></span></div><div class="bd"><div id="plS1" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_s2"></span></div><div class="bd"><div id="plS2" class="plot"></div></div></div>
+<div class="g2">
+<div class="card"><div class="hd"><span data-i="c_ov1"></span></div><div class="bd"><div id="plOv1" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_ov2"></span></div><div class="bd"><div id="plOv2" class="plot"></div></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_ov3"></span></div><div class="bd"><div id="plOv3" class="plot t"></div></div></div>
+
+
+<div class="card"><div class="hd"><span data-i="c_s3"></span></div><div class="bd"><div id="plS3" class="plot t"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_last"></span></div><div class="bd"><table class="d" id="tblLast"></table></div></div></div>
+
+<div class="panel" id="p-season"><div class="g2">
+<div class="card"><div class="hd"><span data-i="c_z1"></span></div><div class="bd"><div id="plZ1" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_z2"></span></div><div class="bd"><div id="plZ2" class="plot t"></div></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_z3"></span></div><div class="bd"><div id="plZ3" class="plot t"></div></div></div>
+<div class="g2">
+<div class="card"><div class="hd"><span data-i="c_z4"></span></div><div class="bd"><div id="plZ4" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_z5"></span></div><div class="bd"><div id="plZ5" class="plot"></div></div></div></div></div>
+<div class="panel" id="p-ext"><div class="note" data-i="n_ext"></div><div class="note" id="exnote" style="display:none" data-i="short_trend"></div><div class="eg" id="eg"></div><div class="g2">
+<div class="card"><div class="hd"><span id="etit"></span></div><div class="bd"><div id="plE1" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_ret"></span></div><div class="bd"><div id="plE2" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_h1"></span></div><div class="bd"><div id="plE3" class="plot t"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_h2"></span></div><div class="bd"><div id="plE4" class="plot t"></div></div></div></div></div>
+<div class="panel" id="p-enso">
+<div class="enso-legend">
+ <b>ENSO (ONI 3.4):</b>
+ <span><i class="sw el"></i> El Niño (≥ +0,5 °C)</span>
+ <span><i class="sw ne"></i> Neutro (−0,5 a +0,5 °C)</span>
+ <span><i class="sw la"></i> La Niña (≤ −0,5 °C)</span>
+ <span class="ks">Faixas no fundo dos gráficos: laranja = El Niño; azul = La Niña</span>
+</div>
+<div class="card"><div class="hd"><span data-i="c_n1"></span></div><div class="bd"><div id="plN1" class="plot"></div></div></div><div class="g2">
+<div class="card"><div class="hd"><span data-i="c_n2"></span></div><div class="bd"><div id="plN2" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_n3"></span></div><div class="bd"><div id="plN3" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_n4"></span></div><div class="bd"><div id="plN4" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_n5"></span></div><div class="bd"><div id="plN5" class="plot"></div></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_n6"></span></div><div class="bd"><div id="plN6" class="plot t"></div></div></div></div>
+<div class="panel" id="p-agro">
+<div class="note" data-i="n_agro"></div>
+<div id="agroSum" class="note" style="display:none"></div>
+<div class="card"><div class="hd"><span data-i="c_spi"></span></div><div class="bd"><div id="plAspi" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_spei"></span></div><div class="bd"><div id="plAspei" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_chill_m"></span></div><div class="bd"><div id="plAchill" class="plot t"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_hf"></span></div><div class="bd"><div id="plA1" class="plot"></div></div></div>
+<div class="g2">
+<div class="card"><div class="hd"><span data-i="c_zarc"></span></div><div class="bd"><div id="plA1z" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_trend"></span></div><div class="bd"><div id="plA2t" class="plot"></div></div></div></div>
+<div class="g2">
+<div class="card"><div class="hd"><span data-i="c_a1"></span></div><div class="bd"><div id="plA1g" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_heat"></span></div><div class="bd"><div id="plA2h" class="plot"></div></div></div></div>
+<div class="g2">
+<div class="card"><div class="hd"><span data-i="c_a2"></span></div><div class="bd"><div id="plA2" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_eto_m"></span></div><div class="bd"><div id="plA2e" class="plot"></div></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_wb_m"></span></div><div class="bd"><div id="plA2w" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_a3"></span></div><div class="bd"><div id="plA3" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_a4"></span></div><div class="bd"><table class="d" id="tf"></table></div></div></div>
+<div class="panel" id="p-qual"><div class="note" data-i="n_q"></div>
+<div class="card"><div class="hd"><span data-i="c_q1"></span></div><div class="bd"><div id="plQ1" class="plot t"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_q2"></span></div><div class="bd" id="qm"></div></div>
+<div class="card"><div class="hd"><span data-i="c_pettitt"></span></div><div class="bd"><div id="plApettitt" class="plot"></div></div></div>
+<div class="card"><div class="hd"><span data-i="c_refs"></span></div><div class="bd" id="refsBox"></div></div>
+<div class="card"><div class="hd"><span data-i="c_map"></span></div><div class="bd"><div id="map"></div><div id="mapFallback" style="display:none"></div><p class="ks" id="mapn"></p></div></div></div>
+<div class="panel" id="p-exp"><div class="g2"><div class="card"><div class="hd"><span data-i="c_x1"></span></div><div class="bd">
+<p data-i="n_x"></p><div class="row"><label data-i="colw"></label> <select id="cw"><option value="85">85 mm</option><option value="180" selected>180 mm</option></select>
+<label><input type="checkbox" id="pub" onchange="onPub()"> <span data-i="n_pub"></span></label></div>
+<div class="row">
+  <div class="dd">
+    <button class="btn pri" onclick="toggleDD(event)">Baixar dados ▾</button>
+    <div class="dd-menu">
+      <a id="linkXlsx2" href="serie_historica_pelotas.xlsx" download data-i="b_xlsx" onclick="closeDD(event)"></a>
+      <button onclick="csvM();closeDD(event)" data-i="b_csv"></button>
+    </div>
+  </div>
+  <button class="btn" onclick="tex()">LaTeX (ETCCDI)</button>
+  <button class="btn" onclick="reportPDF()" data-i="b_rep"></button>
+  <button class="btn" onclick="window.print()">PDF (print)</button>
+</div></div></div>
+<div class="card"><div class="hd"><span data-i="c_x2"></span></div><div class="bd"><table class="d" id="tx"></table></div></div></div></div>
+</div>
+<footer class="foot" id="foot"><div class="foot-logos" id="footLogos"></div><div id="footTxt"></div></footer>
+<script>
+const RAW=__DATA__;
+const ALL_META=RAW.META, ALL_LOGOS=RAW.LOGOS, STATIONS=RAW.STATIONS;
+let ST_ID=RAW.ST_ID, D=STATIONS[ST_ID];
+D.META=ALL_META; D.LOGOS=ALL_LOGOS; D.STATIONS=STATIONS;
+const TXT={pt:{t_overview:'Painel Climático',t_series:'Séries e tendências',t_season:'Sazonalidade',t_ext:'Extremos (ETCCDI)',t_enso:'El Niño / La Niña',t_agro:'Agrometeorologia',t_qual:'Dados e qualidade',t_exp:'Exportar',
+b_rep:'Relatório PDF',b_flt:'Filtros',f_est:'Estação',f_nrm:'Normal',nOF:'Oficial 1971–2000',nSA:'Amostral (anos ao lado)',c_map:'Localização da estação',nodata_ev:'Dados disponíveis somente a partir de',b_csv:'Baixar CSV',b_xlsx:'Baixar XLSX',f_a:'De',f_b:'Até',f_sc:'Atalhos',f_evt:'Evento El Niño',f_se:'Estação (HS)',f_base:'Normal de referência (anos)',f_ph:'Fase ENSO',f_lang:'Idioma',s12:'Últimos 12m',sAll:'Tudo',all:'Todas',
+EL:'El Niño',LA:'La Niña',NE:'Neutro',
+c_ov1:'Últimos 24 meses — anomalia de precipitação (%)',c_ov2:'Últimos 24 meses — anomalia de temperatura (°C)',c_ov3:'Climograma — últimos 12 meses vs. normal',
+c_last:'Resumo do último mês disponível',
+c_s1:'Precipitação mensal vs. normal (mm)',c_s2:'Temperatura média mensal vs. normal (°C)',c_s3:'Anomalias anuais e tendência (Sen / Mann-Kendall)',
+c_z1:'Climograma da referência',c_z2:'Anomalia de temperatura — ano × mês (°C)',c_z3:'Anomalia de precipitação — ano × mês (%)',c_z4:'Distribuição mensal — Temperatura média (°C)',c_z5:'Distribuição mensal — Precipitação (mm)',
+n_ext:'Percentis TX/TN: janela de 5 dias, base 1971–2000 (1971–1997 da estação antiga de Pelotas, 2 m, sem ajuste; depois, EAP); percentis de chuva: base 1998–2020. A base ETCCDI 1961–1990 não existe na série; sem bootstrap in-base. Tendência: Sen/década com IC 95% e p de Mann-Kendall com inflação de variância por autocorrelação de lag 1 (aproximação, não é Hamed-Rao). Ano válido: ≥80% dos dias. Alertas de QC do boletim ficam na aba Dados e qualidade.',
+short_trend:'Filtro com menos de 5 anos: a tendência exibida foi calculada no período completo disponível.',
+c_ret:'Níveis de retorno (Gumbel, IC 95% bootstrap)',c_h1:'Dias com TX > P90 (ano × mês)',c_h2:'Dias com TN < P10 (ano × mês)',
+c_n1:'ONI (Niño 3.4) — fases El Niño / La Niña (NOAA)',c_n2:'Composite: anomalia de precipitação (%) por estação e fase',c_n3:'Composite: anomalia de temperatura (°C)',c_n4:'Extremo mensal: Rx1day (mm) por fase',c_n5:'Correlação defasada ONI → anomalias (0–6 meses)',c_n6:'Eventos: chuva acumulada desde julho do ano de início',
+n_agro:'SPI (McKee 1993) e SPEI (Vicente-Serrano 2010) via percentil Gringorten→normal em 1/3/6/12 meses. Horas de Frio (HF) estimadas por Damário et al. (1998) e Monteiro-Farias (2013) a partir de Tmin (May-Sep = T5, anual = T12). Classificação ZARC: inapto <75, GI 75-200, GII 200-450, GIII ≥450 HF (Portaria SPA/MAPA 7/2023). ETo por Hargreaves-Samani (Ra a 31,87°S), pois a série diária não traz vento. GDD base 5/10/15 °C para trigo/milho-algodão. Ano válido: ≥80% dos dias.',
+c_a1:'Graus-dia por cultura (bases 5, 10, 15 °C)',c_a2:'ETo anual e balanço hídrico (P − ETo, mm)',c_a3:'Radiação solar mensal (MJ m⁻² d⁻¹)',c_a4:'Geadas (TN<0 °C)',
+c_spi:'SPI — Índice de Seca Pluvial (1, 3, 6, 12 meses)',c_spei:'SPEI — Índice de Seca Agrometeorológica (1, 3, 6, 12 meses)',c_pettitt:'Teste de Pettitt — homogeneidade da série (quebra em 1998)',c_chill_m:'Dias com Tmin < 7,2 °C por mês (proxy de frio mensal)',c_refs:'Referências metodológicas',c_hf:'Horas de Frio anual (Damário 1998 · Monteiro-Farias 2013) e faixas ZARC (75/200/450)',c_zarc:'Classificação ZARC por ano (HF estimadas)',c_trend:'Tendências térmicas anuais — Tmin e Tmax com Sen slope',c_heat:'Dias de estresse térmico — Tmax > 30 °C e > 35 °C',c_eto_m:'ETo mensal — climatologia (Hargreaves)',c_wb_m:'Balanço hídrico mensal (P − ETo) — climatologia',
+n_q:'Completude = % de dias do mês com chuva e Tmax. Meses <80% são tratados como ausentes. A primeira coluna de temperatura do boletim é TmR (mínima de relva) e não é usada como TA; TA diária = (TM+Tm)/2. PR* (leituras) e PrAc** (acumulado) são variáveis distintas. O resumo oficial nunca é sobrescrito; divergências aparecem nos alertas de QC.',
+c_q1:'Completude (%) — ano × mês',c_q2:'Metadados e último resumo do boletim',c_x1:'Exportação padrão revista',c_x2:'Figuras',
+n_x:'SVG/PNG saem em Arial/Helvetica na largura de coluna escolhida (85 mm simples, 180 mm dupla); PNG 300/600 dpi mantém o tamanho físico, com fontes de cerca de 8 pt. Paletas Okabe-Ito/RdBu/BrBG/viridis. TXT baixa a legenda automática (período, referência, método, fonte).',
+colw:'Largura',n_pub:'Modo publicação (Arial 9 pt, rótulo de painel)',
+k_ta:'Temp. média',k_pr:'Precipitação',k_ur:'Umidade rel.',k_oni:'ONI atual',k_cmp:'Completude (período)',k_dat:'Série histórica',
+y_pr:'Precipitação (mm)',y_ta:'Temperatura (°C)',normal:'Normal',stale:'Último boletim incorporado: dados até',ago:'dias atrás.',no_data:'Sem dados no filtro selecionado.',var:'Variável',mes:'Mês',delta:'Δ',fonte_txt:'SINCA · Estação Agroclimatológica de Pelotas (Embrapa/UFPel/INMET). Projeto desenvolvido por André L. Bandeli Jr. Logotipos identificam as instituições de origem e não implicam endosso.'},
+en:{t_overview:'Climate Panel',t_series:'Series & trends',t_season:'Seasonality',t_ext:'Extremes (ETCCDI)',t_enso:'El Niño / La Niña',t_agro:'Agrometeorology',t_qual:'Data & quality',t_exp:'Export',
+b_rep:'PDF report',b_flt:'Filters',f_est:'Station',f_nrm:'Normal',nOF:'Official 1971–2000',nSA:'Sample (years beside)',c_map:'Station location',nodata_ev:'Data available only from',b_csv:'Download CSV',b_xlsx:'Download XLSX',f_a:'From',f_b:'To',f_sc:'Shortcuts',f_evt:'El Niño event',f_se:'Season (SH)',f_base:'Reference normal (years)',f_ph:'ENSO phase',f_lang:'Language',s12:'Last 12m',sAll:'All',all:'All',
+EL:'El Niño',LA:'La Niña',NE:'Neutral',
+c_ov1:'Last 24 months — precipitation anomaly (%)',c_ov2:'Last 24 months — temperature anomaly (°C)',c_ov3:'Climograph — last 12 months vs. normal',
+c_last:'Latest available month summary',
+c_s1:'Monthly precipitation vs. normal (mm)',c_s2:'Monthly mean temperature vs. normal (°C)',c_s3:'Annual anomalies and trend (Sen / Mann-Kendall)',
+c_z1:'Reference-period climograph',c_z2:'Temperature anomaly — year × month (°C)',c_z3:'Precipitation anomaly — year × month (%)',c_z4:'Monthly distribution — Mean temperature (°C)',c_z5:'Monthly distribution — Precipitation (mm)',
+n_ext:'TX/TN percentiles: 5-day window, 1971–2000 base (1971–1997 from the old Pelotas station, 2 m, unadjusted; afterwards EAP); rainfall percentiles: 1998–2020 base. The ETCCDI 1961–1990 base is not in the series; no in-base bootstrap. Trend: Sen slope/decade with 95% CI and Mann-Kendall p with lag-1 autocorrelation variance inflation (approximation, not Hamed-Rao). Valid year: ≥80% of days. Bulletin QC alerts are in the Data & quality tab.',
+short_trend:'Filter shorter than 5 years: trend shown was computed on the full available series.',
+c_ret:'Return levels (Gumbel, 95% bootstrap CI)',c_h1:'Days with TX > P90 (year × month)',c_h2:'Days with TN < P10 (year × month)',
+c_n1:'ONI (Niño 3.4) — El Niño / La Niña phases (NOAA)',c_n2:'Composite: precipitation anomaly (%) by season and phase',c_n3:'Composite: temperature anomaly (°C)',c_n4:'Monthly extreme: Rx1day (mm) by phase',c_n5:'Lagged correlation ONI → anomalies (0–6 months)',c_n6:'Events: cumulative rainfall since July of onset year',
+n_agro:'SPI (McKee 1993) and SPEI (Vicente-Serrano 2010) via Gringorten percentile→normal at 1/3/6/12 months. Chilling Hours (CH) estimated by Damário et al. (1998) and Monteiro-Farias (2013) from Tmin (May-Sep = T5, annual = T12). ZARC classification: inapt <75, GI 75-200, GII 200-450, GIII ≥450 CH. ETo by Hargreaves-Samani (Ra at 31.87°S), since daily series has no wind. GDD base 5/10/15 °C for wheat/corn-cotton. Valid year: ≥80% of days.',
+c_a1:'Growing degree-days by crop (bases 5, 10, 15 °C)',c_a2:'Annual ETo and water balance (P − ETo, mm)',c_a3:'Monthly solar radiation (MJ m⁻² d⁻¹)',c_a4:'Frost (TN<0 °C)',
+c_spi:'SPI — Standardized Precipitation Index (1, 3, 6, 12 months)',c_spei:'SPEI — Standardized Precipitation-Evapotranspiration Index (1, 3, 6, 12 months)',c_pettitt:'Pettitt test — series homogeneity (break in 1998)',c_chill_m:'Days with Tmin < 7.2 °C per month (monthly chill proxy)',c_refs:'Methodological references',c_hf:'Annual Chilling Hours (Damário 1998 · Monteiro-Farias 2013) and ZARC bands (75/200/450)',c_zarc:'ZARC classification per year (estimated CH)',c_trend:'Annual temperature trends — Tmin and Tmax with Sen slope',c_heat:'Heat stress days — Tmax > 30 °C and > 35 °C',c_eto_m:'Monthly ETo — climatology (Hargreaves)',c_wb_m:'Monthly water balance (P − ETo) — climatology',
+n_q:'Completeness = % of days in the month with rainfall and Tmax. Months <80% are treated as missing. The first temperature column of the bulletin is TmR (grass minimum) and is not used as TA; daily TA = (TM+Tm)/2. PR* (readings) and PrAc** (accumulated) are distinct variables. The official summary is never overwritten; divergences appear in the QC alerts.',
+c_q1:'Completeness (%) — year × month',c_q2:'Metadata and latest bulletin summary',c_x1:'Journal-standard export',c_x2:'Figures',
+n_x:'SVG/PNG use Arial/Helvetica at the chosen column width (85 mm single, 180 mm double); PNG 300/600 dpi keeps the physical size with about 8 pt fonts. Okabe-Ito/RdBu/BrBG/viridis palettes. TXT downloads the automatic caption (period, reference, method, source).',
+colw:'Width',n_pub:'Publication mode (Arial 9 pt, panel label)',
+k_ta:'Mean temp.',k_pr:'Precipitation',k_ur:'Rel. humidity',k_oni:'Current ONI',k_cmp:'Completeness (period)',k_dat:'Historical series',
+y_pr:'Precipitation (mm)',y_ta:'Temperature (°C)',normal:'Normal',stale:'Latest bulletin included: data up to',ago:'days ago.',no_data:'No data in selected filter.',var:'Variable',mes:'Month',delta:'Δ',fonte_txt:'SINCA · Estação Agroclimatológica de Pelotas (Embrapa/UFPel/INMET). Project by André L. Bandeli Jr. Logos identify origin institutions and do not imply endorsement.'}};
+let L='pt',cur='overview',selIdx='Rx1day';
+const t=k=>TXT[L][k]??k,$=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fm=(x,d=1)=>x==null||isNaN(x)?'—':(+x).toLocaleString(L=='pt'?'pt-BR':'en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const SE={12:'DJF',1:'DJF',2:'DJF',3:'MAM',4:'MAM',5:'MAM',6:'JJA',7:'JJA',8:'JJA',9:'SON',10:'SON',11:'SON'};
+const PH={EL:'#D55E00',NE:'#999999',LA:'#0072B2'},OK=['#0072B2','#D55E00','#009E73','#CC79A7','#E69F00','#56B4E9','#000000'];
+const MN=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'],pad=n=>String(n).padStart(2,'0');
+const CS_T=[[0,'#2166ac'],[0.5,'#f7f7f7'],[1,'#b2182b']];
+const CS_P=[[0,'#8c510a'],[0.5,'#f5f5f5'],[1,'#01665e']];
+const TABS=['overview','season','ext','enso','agro','qual','exp'];
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const med=a=>{if(!a.length)return null;const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2};
+function erfc(x){const q=1/(1+.3275911*x);return(((((1.061405429*q-1.453152027)*q)+1.421413741)*q-.284496736)*q+.254829592)*q*Math.exp(-x*x)}
+function trend(x,y){const p=[];x.forEach((a,i)=>{if(y[i]!=null&&!isNaN(y[i]))p.push([a,y[i]])});const n=p.length;if(n<5)return null;
+ const sl=[];let S=0;for(let i=0;i<n-1;i++)for(let j=i+1;j<n;j++){const dx=p[j][0]-p[i][0];if(dx)sl.push((p[j][1]-p[i][1])/dx);S+=Math.sign(p[j][1]-p[i][1])}
+ const sen=med(sl),ic=med(p.map(q=>q[1]-sen*q[0])),c={};p.forEach(q=>c[q[1]]=(c[q[1]]||0)+1);
+ let v=n*(n-1)*(2*n+5);for(const k in c)v-=c[k]*(c[k]-1)*(2*c[k]+5);v/=18;const rsd=p.map(q=>q[1]-sen*q[0]-ic),mr=avg(rsd);let n1=0,d1=0;rsd.forEach((a,i)=>{d1+=(a-mr)**2;if(i)n1+=(a-mr)*(rsd[i-1]-mr)});const r1=d1?n1/d1:0;if(r1>0)v*=(1+r1)/(1-r1);
+ const z=S>0?(S-1)/Math.sqrt(v):S<0?(S+1)/Math.sqrt(v):0;const ss=[...sl].sort((a,b)=>a-b),Cc=1.96*Math.sqrt(v),lo=ss[Math.max(0,Math.floor((ss.length-Cc)/2))],hi=ss[Math.min(ss.length-1,Math.ceil((ss.length+Cc)/2))];return{sen,ic,lo,hi,p:erfc(Math.abs(z)/Math.SQRT2),n}}
+function mw(a,b){if(a.length<3||b.length<3)return null;const al=[...a.map(v=>[v,0]),...b.map(v=>[v,1])].sort((x,y)=>x[0]-y[0]),rk=[];
+ for(let i=0;i<al.length;){let j=i;while(j+1<al.length&&al[j+1][0]==al[i][0])j++;for(let k=i;k<=j;k++)rk[k]=(i+j)/2+1;i=j+1}
+ let r1=0;al.forEach((q,i)=>{if(q[1]==0)r1+=rk[i]});const n1=a.length,n2=b.length,u=r1-n1*(n1+1)/2,sg=Math.sqrt(n1*n2*(n1+n2+1)/12);
+ return erfc(Math.max(Math.abs(u-n1*n2/2)-.5,0)/sg/Math.SQRT2)}
+function st(){return{a:$('fA').value||D.M[0].m,b:$('fB').value||D.M[D.M.length-1].m,se:$('fS').value,en:$('fE').value,nr:$('fN').value,b0:+$('b0').value,b1:+$('b1').value}}
+function prep(){const s=st(),cl={};
+ for(let m=1;m<=12;m++){cl[m]={};for(const k of['pr','ta','tx','tn','ur','rs']){const v=D.M.filter(r=>+r.m.slice(5)==m&&+r.m.slice(0,4)>=s.b0&&+r.m.slice(0,4)<=s.b1&&r[k]!=null).map(r=>r[k]);cl[m][k]=s.nr=='OF'&&D.NORM[m]&&D.NORM[m][k]!=null?D.NORM[m][k]:(v.length>=3?avg(v):null)}}
+ const R=D.M.map(r=>{const y=+r.m.slice(0,4),mo=+r.m.slice(5),o=D.ONI[r.m],c=cl[mo];
+  return{...r,y,mo,se:SE[mo],sy:mo==12?y+1:y,oni:o??null,ph:o==null?null:o>=.5?'EL':o<=-.5?'LA':'NE',cpr:c.pr,cta:c.ta,crs:c.rs,
+  apr:r.pr!=null&&c.pr!=null?r.pr-c.pr:null,ppc:r.pr!=null&&c.pr?100*(r.pr/c.pr-1):null,ata:r.ta!=null&&c.ta!=null?r.ta-c.ta:null}});
+ const inP=r=>r.m>=s.a&&r.m<=s.b;
+ const P=R.filter(inP);
+ const pass=r=>inP(r)&&(s.se=='ALL'||r.se==s.se)&&(s.en=='ALL'||r.ph==s.en);
+ const Q=P.filter(pass);
+ return{s,cl,R,P,Q,pass}}
+function lay(o={}){const p=$('pub').checked,ax={gridcolor:'#e5e5e5',linecolor:'#333',mirror:true,ticks:'outside'};
+ const b={font:{family:'Arial, Helvetica, sans-serif',size:p?12:11,color:'#111'},margin:{l:58,r:58,t:16,b:78},paper_bgcolor:'#fff',plot_bgcolor:'#fff',legend:{orientation:'h',y:-0.26,x:0.5,xanchor:'center',bgcolor:'rgba(255,255,255,0.95)',bordercolor:'#999',borderwidth:1,font:{size:p?12:11}},xaxis:{...ax},yaxis:{...ax},shapes:[],annotations:[]};
+ for(const k in o){if(['xaxis','yaxis','yaxis2'].includes(k))b[k]={...ax,...o[k]};else if(k=='annotations'||k=='shapes')b[k]=[...b[k],...(o[k]||[])];else b[k]=o[k]}
+ if(p)b.annotations.push({text:'<b>(a)</b>',x:0,y:1.04,xref:'paper',yref:'paper',showarrow:false});return b}
+function draw(id,d,o){Plotly.react(id,d,lay(o),{responsive:true,displaylogo:false,displayModeBar:'hover',modeBarButtonsToRemove:['select2d','lasso2d','toImage']})}
+const nm=(y,mo)=>mo==12?`${y+1}-01-01`:`${y}-${pad(mo+1)}-01`;
+function shapes(arr){const sh=[];let cur=null,lastKey=null;
+ arr.forEach(r=>{const ph=(r.ph=='EL'||r.ph=='LA')?r.ph:null;if(!ph){cur=null;lastKey=null;return}
+ const key=r.y*12+r.mo,x0=r.m+'-01',x1=nm(r.y,r.mo);
+ if(cur&&cur.ph==ph&&lastKey!=null&&key===lastKey+1){cur.s.x1=x1;lastKey=key}
+ else{cur={ph,s:{type:'rect',xref:'x',yref:'paper',x0,x1,y0:0,y1:1,fillcolor:PH[ph],opacity:.13,line:{width:0},layer:'below'}};sh.push(cur.s);lastKey=key}});return sh}
+const bar=(x,y,name,c,w)=>({type:'bar',x,y,name,marker:{color:c},width:w||undefined}),mbar=(x,y,name,c)=>bar(x,y,name,c,2200000000);
+function hm(id,z,x,y,cs,title,o={}){$(id).style.height=Math.max(300,y.length*13+90)+'px';const tr={type:'heatmap',z,x,y,colorscale:cs,colorbar:{title,thickness:12},xgap:1,ygap:1,hoverongaps:false,...o};
+ draw(id,[tr],{yaxis:{autorange:'reversed',type:'category'},xaxis:{type:'category'},margin:{l:50,r:60,t:10,b:50},legend:{show:false}})}
+function completenessPct(Q){if(!D.C||!Q.length)return null;const y0=D.C.years[0];const v=[];Q.forEach(r=>{const yi=r.y-y0,mi=r.mo-1;if(yi>=0&&yi<D.C.matrix.length&&D.C.matrix[yi][mi]!=null)v.push(D.C.matrix[yi][mi])});return v.length?avg(v):null}
+function rKpi(R,Q){const last=[...Q].reverse().find(r=>r.ta!=null||r.pr!=null)||{};
+ const ok=completenessPct(Q),ks=Object.keys(D.ONI).sort(),km=ks[ks.length-1]||'',lo=ks.length?D.ONI[km]:null;
+ const ph=lo==null?'—':lo>=2?'Muito Forte':lo>=1.5?'Forte':lo>=1?'Moderado':lo>=.5?'Fraco':lo<=-2?'Muito Forte':lo<=-1.5?'Forte':lo<=-1?'Moderada':lo<=-.5?'Fraco':'Neutro';
+ const isEl=lo!=null&&lo>=.5,isLa=lo!=null&&lo<=-.5,name=lo==null?'—':isEl?'El Niño '+ph:isLa?'La Niña '+ph:'Neutro';
+ const c=(l,v,s,cl,ti)=>`<div class="kpi"${ti?` title="${ti}"`:''}><div class="kl">${l}</div><div class="kv" style="${cl?'color:'+cl:''}">${v}</div><div class="ks">${s||''}</div></div>`;
+ const _ysK=[...new Set(D.M.map(r=>+r.m.slice(0,4)))].filter(y=>y>=1971).sort();
+ const _taK=_ysK.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.ta!=null).map(r=>r.ta);return a.length>=8?a.reduce((x,z)=>x+z,0)/a.length:null});
+ const _prK=_ysK.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.pr!=null).map(r=>r.pr);return a.length>=8?a.reduce((x,z)=>x+z,0):null});
+ const _tTK=trend(_ysK,_taK), _tPK=trend(_ysK,_prK);
+ const _curY=+D.last.slice(0,4);
+ const _curP=D.M.filter(r=>+r.m.slice(0,4)==_curY&&r.pr!=null);
+ const _curSum=_curP.length?_curP.reduce((a,r)=>a+(r.pr||0),0):null;
+ const _curN=D.M.filter(r=>+r.m.slice(0,4)==_curY&&r.pr!=null&&D.NORM[+r.m.slice(5)]?.pr!=null);
+ const _curNorm=_curN.length?_curN.reduce((a,r)=>a+D.NORM[+r.m.slice(5)].pr,0):null;
+ $('kpis').innerHTML=
+  c(t('k_ta')+(last.m?' · '+last.m:''),fm(last.ta)+' °C','Δ '+fm(last.ata)+' °C',last.ata>=0?'#B2182B':'#2166AC')+
+  c(t('k_pr'),fm(last.pr)+' mm','Δ '+fm(last.ppc,0)+' %',last.ppc>=0?'#01665E':'#8C510A')+
+  c(t('k_ur'),fm(last.ur,0)+' %','')+
+  c(t('k_oni')+' · '+km,fm(lo,2),name+' · NOAA',isEl?'#D55E00':isLa?'#0072B2':'#666')+
+  c(t('k_cmp'),fm(ok,0)+' %',Q.length?Q.length+' meses':t('no_data'))+
+  (()=>{const tv=_tTK?_tTK.sen*10:null;const vv=tv==null?'—':((tv>=0?'+':'')+fm(tv,2)+' °C/dec');const cc=tv==null?'#666':(tv>=0?'#B2182B':'#2166AC');return c(L=='pt'?'Tend. temp.':'Temp. trend',vv,_tTK?('p='+fm(_tTK.p,3)):'',cc)})()+
+  (()=>{const pv=_tPK?_tPK.sen*10:null;const vv=pv==null?'—':((pv>=0?'+':'')+fm(pv,0)+' mm/dec');const cc=pv==null?'#666':(pv>=0?'#01665E':'#8C510A');return c(L=='pt'?'Tend. chuva':'Rain trend',vv,_tPK?('p='+fm(_tPK.p,3)):'',cc)})()+
+  c((L=='pt'?'Chuva ':'Rain ')+_curY,_curSum!=null?fm(_curSum,0)+' mm':'—',_curNorm!=null?('normal '+fm(_curNorm,0)+' mm'):'','#2b6cb0')+
+  (()=>{const m0=(D.M&&D.M.length)?D.M[0].m:D.last;const firstY=+m0.slice(0,4),lastY=+D.last.slice(0,4),lastM=D.last.slice(5,7);const nyears=(lastM==='12')?(lastY-firstY+1):(lastY-firstY);const sub=(L=='pt'?'dados de ':'data from ')+m0+' a '+D.last;const tip='ref. '+D.base.join('–')+' · sha256 '+D.hash;return c(t('k_dat'),nyears+(L=='pt'?' anos':' years'),sub,'',tip)})()}
+function rOverview(){const{R,P,Q,cl}=prep();rKpi(R,Q);
+ const age=Math.round((new Date(D.gen)-new Date(D.last))/864e5);
+ $('ovn').innerHTML=!Q.length?`<div class="note">${t('no_data')}</div>`:age>60?`<div class="note" style="background:#f7fafc;border-left-color:#a0aec0">${t('stale')} <b>${D.last}</b> (${age} ${t('ago')})</div>`:'';
+ if(st().a<D.M[0].m)$('ovn').innerHTML+=`<div class="note">${t('nodata_ev')} <b>${D.M[0].m}</b></div>`;
+ if(st().a<D.switch.slice(0,7))$('ovn').innerHTML+=`<div class="note">${L=='pt'?'Antes de '+D.switch.slice(0,4)+' a temperatura vem da estação antiga de Pelotas (2 m), sem ajuste de homogeneização; não há chuva antes de 1998.':'Before 1998 temperature comes from the old Pelotas station (2 m), without homogenization adjustment; no rainfall before 1998.'}</div>`;
+ const v=Q.filter(r=>r.pr!=null||r.ta!=null).slice(-24),x=v.map(r=>r.m+'-01');
+ draw('plOv1',[mbar(x,v.map(r=>r.ppc),'%',v.map(r=>r.ppc>=0?'#01665E':'#8C510A'))],{yaxis:{title:'%'},showlegend:false});
+ draw('plOv2',[mbar(x,v.map(r=>r.ata),'°C',v.map(r=>r.ata>=0?'#B2182B':'#2166AC'))],{yaxis:{title:'°C'},showlegend:false});
+ const w=Q.filter(r=>r.pr!=null||r.ta!=null).slice(-12),xs=w.map(r=>r.m+'-01');
+ draw('plOv3',[mbar(xs,w.map(r=>r.pr),t('k_pr'),'#56B4E9'),{x:xs,y:w.map(r=>r.cpr),name:t('normal')+' P',mode:'lines',line:{color:'#0072B2',dash:'dash'}},
+ {x:xs,y:w.map(r=>r.ta),name:t('k_ta'),yaxis:'y2',mode:'lines+markers',line:{color:'#D55E00'}},{x:xs,y:w.map(r=>r.cta),name:t('normal')+' T',yaxis:'y2',mode:'lines',line:{color:'#D55E00',dash:'dash'}}],
+ {yaxis:{title:t('y_pr'),rangemode:'tozero'},yaxis2:{title:t('y_ta'),overlaying:'y',side:'right',showgrid:false,range:[0,35],dtick:5}});
+ const last=[...Q].reverse().find(r=>r.ta!=null||r.pr!=null);
+ $('tblLast').innerHTML='';
+ if(last){const c=cl[last.mo]||{};
+  const rows=[['ta',L=='pt'?'Temp. média (°C)':'Mean temp. (°C)'],['tx',L=='pt'?'Temp. máx. média (°C)':'Mean max temp. (°C)'],['tn',L=='pt'?'Temp. mín. média (°C)':'Mean min temp. (°C)'],['pr',L=='pt'?'Precipitação (mm)':'Precipitation (mm)'],['ur',L=='pt'?'Umidade relativa (%)':'Relative humidity (%)'],['rs',L=='pt'?'Radiação solar (MJ/m²/dia)':'Solar radiation (MJ/m²/day)']];
+  $('tblLast').innerHTML=`<tr><th>${t('var')}</th><th class="n">${t('mes')} ${last.m}</th><th class="n">${t('normal')}</th><th class="n">${t('delta')}</th></tr>`+
+   rows.map(([k,label])=>{const m=last[k],n=c[k],d=m!=null&&n!=null?m-n:null;return `<tr><td>${label}</td><td class="n">${fm(m,k=='ur'?0:1)}</td><td class="n">${fm(n,k=='ur'?0:1)}</td><td class="n">${d==null?'—':(d>=0?'+':'')+fm(d,1)}</td></tr>`}).join('')}
+
+rSeries();}
+function rSeries(){const{P,Q,s}=prep(),q=Q,yk=r=>s.se=='DJF'?r.sy:r.y;
+ const sh=s.se=='ALL'?shapes(P):[];
+ const shP=s.se=='ALL'?shapes(P.filter(r=>r.y>=1998)):[];
+ const qt=q.filter(r=>r.ta!=null), xt=qt.map(r=>r.m+'-01');
+ draw('plS2',[{x:xt,y:qt.map(r=>r.ta),name:t('k_ta'),mode:'lines',line:{color:'#D55E00'}},{x:xt,y:qt.map(r=>r.cta),name:t('normal'),mode:'lines',line:{color:'#555',dash:'dash'}}],
+  {shapes:[...sh,{type:'line',xref:'x',yref:'paper',x0:D.switch,x1:D.switch,y0:0,y1:1,line:{dash:'dot',color:'#555',width:1}}],
+   annotations:[{text:L=='pt'?'troca de estação':'station change',x:D.switch,y:1,xref:'x',yref:'paper',showarrow:false,xanchor:'left',yanchor:'bottom',font:{size:9}}],yaxis:{title:t('y_ta'),range:[0,35]}});
+ const qp=q.filter(r=>r.pr!=null), xp=qp.map(r=>r.m+'-01');
+ const qn=q.filter(r=>r.cpr!=null && r.pr!=null), xn=qn.map(r=>r.m+'-01');
+ if(qp.length)draw('plS1',[mbar(xp,qp.map(r=>r.pr),t('k_pr'),'#56B4E9'),{x:xn,y:qn.map(r=>r.cpr),name:t('normal'),mode:'lines',line:{color:'#0072B2',dash:'dash'}}],{shapes:shP,yaxis:{title:t('y_pr'),rangemode:'tozero'}});
+ else Plotly.purge('plS1');
+ const ysT=[...new Set(q.filter(r=>r.ata!=null && r.y>=1998).map(r=>yk(r)))].sort((a,b)=>a-b),need=s.se=='ALL'?10:3,A1=ysT.map(y=>{const a=q.filter(r=>yk(r)==y&&r.ata!=null).map(r=>r.ata);return a.length>=need?avg(a):null});
+ const ysP=[...new Set(q.filter(r=>r.ppc!=null&&r.y>=1998).map(r=>yk(r)))].sort((a,b)=>a-b),A2=ysP.map(y=>{const a=q.filter(r=>yk(r)==y&&r.ppc!=null).map(r=>r.ppc);return a.length>=need?avg(a):null});
+ const T1=trend(ysT,A1),T2=trend(ysP,A2),allY=[...ysT,...ysP],xr=allY.length?[Math.min(...allY)-.6,Math.max(...allY)+.6]:[-1,1];
+ const ln=(ys,T,ya)=>T?{x:[ys[0],ys[ys.length-1]],y:[T.sen*ys[0]+T.ic,T.sen*ys[ys.length-1]+T.ic],mode:'lines',line:{color:'#000',width:2},yaxis:ya,showlegend:false}:{};
+ const lab=(T,u)=>T?`Sen ${fm(T.sen*10,2)} [${fm(T.lo*10,2)}; ${fm(T.hi*10,2)}] ${u}/dec · MK p=${fm(T.p,3)}`:'n<5';
+ draw('plS3',[{...bar(ysT,A1,'ΔT',A1.map(v=>v>=0?'#B2182B':'#2166AC'),.6),yaxis:'y'},ln(ysT,T1,'y'),
+  {x:ysP,y:A2,type:'bar',name:'ΔP',marker:{color:A2.map(v=>v>=0?'#01665E':'#8C510A')},yaxis:'y2',width:.6},ln(ysP,T2,'y2')],
+ {showlegend:false,xaxis:{tickmode:'array',tickvals:[...new Set([...ysT,...ysP])].sort((a,b)=>a-b),ticktext:[...new Set([...ysT,...ysP])].sort((a,b)=>a-b).map(String),dtick:1,range:xr},yaxis:{domain:[.58,1],title:'ΔT (°C)'},yaxis2:{domain:[0,.42],title:'ΔP (%)',anchor:'x'},
+  annotations:[{text:lab(T1,'°C'),x:0,y:1,xref:'paper',yref:'paper',showarrow:false,xanchor:'left',yanchor:'bottom'},{text:(T2?lab(T2,'%'):'n<5')+(ysP.length?' (desde 1998)':''),x:0,y:.44,xref:'paper',yref:'paper',showarrow:false,xanchor:'left',yanchor:'bottom'}].concat((ysP.length&&ysT.length&&ysP[0]>ysT[0])?[{text:L=='pt'?'sem chuva antes de 1998':'no rain before 1998',x:`${ysP[0]-4}-01-01`,y:0.2,xref:'x',yref:'paper',showarrow:false,font:{size:10,color:'#888'}}]:[])})}
+function rSeason(){const{P,cl}=prep(),x=[1,2,3,4,5,6,7,8,9,10,11,12],lb=MN;
+ const maxP=Math.max(10,...x.map(m=>cl[m].pr||0));
+ draw('plZ1',[bar(lb,x.map(m=>cl[m].pr),t('k_pr'),'#56B4E9'),...[['tx','TX','#D55E00'],['ta','TA','#000'],['tn','TN','#0072B2']].map(([k,n,c])=>({x:lb,y:x.map(m=>cl[m][k]),name:n,yaxis:'y2',mode:'lines+markers',line:{color:c}}))],
+ {xaxis:{type:'category'},yaxis:{title:t('y_pr'),range:[0,maxP*1.15],rangemode:'tozero'},yaxis2:{title:t('y_ta'),overlaying:'y',side:'right',showgrid:false,range:[0,35],dtick:5}});
+ const ys=[...new Set(P.map(r=>r.y))].sort(),mon=[1,2,3,4,5,6,7,8,9,10,11,12];
+ const mk=k=>ys.map(y=>mon.map(mo=>{const r=P.find(q=>q.y==y&&q.mo==mo);return r?r[k]:null}));
+ hm('plZ2',mk('ata'),mon.map(pad),ys,CS_T,'°C',{zmin:-4,zmax:4,zmid:0});
+ const ysP=ys.filter(y=>P.some(r=>r.y==y&&r.pr!=null));
+ if(ysP.length){const mkP=k=>ysP.map(y=>mon.map(mo=>{const r=P.find(q=>q.y==y&&q.mo==mo);return r?r[k]:null}));hm('plZ3',mkP('ppc'),mon.map(pad),ysP,CS_P,'%',{zmin:-100,zmax:100,zmid:0});}
+ else Plotly.purge('plZ3');
+ const boxByMonth=(key)=>{const tr=[];for(let mo=1;mo<=12;mo++){const v=P.filter(r=>r.mo==mo&&r[key]!=null).map(r=>r[key]);tr.push({type:'box',name:MN[mo-1],y:v,marker:{color:'#2b6cb0'},boxpoints:false})}return tr};
+ draw('plZ4',boxByMonth('ta'),{yaxis:{title:t('y_ta'),range:[0,35]},showlegend:false});
+ draw('plZ5',boxByMonth('pr'),{yaxis:{title:t('y_pr'),rangemode:'tozero'},showlegend:false})}
+function rExt(){const s=st(),a0=+s.a.slice(0,4),a1=+s.b.slice(0,4);
+ const Aall=D.A.filter(a=>a[selIdx]!=null),A=Aall.filter(a=>a.year>=a0&&a.year<=a1),short=A.length<5,Abase=short?Aall:A,ys=A.map(a=>a.year),ysb=Abase.map(a=>a.year);
+ if($('exnote'))$('exnote').style.display=short?'block':'none';
+ $('eg').innerHTML=D.META.map(([c,p,e,u])=>{const v=Abase.map(a=>a[c]),T=trend(ysb,v);
+  return `<div class="ec ${c==selIdx?'on':''}" onclick="selIdx='${c}';rExt()"><div class="ec-top"><b>${c}</b> <span class="ks">${esc(u)}</span></div><div class="ec-name">${esc(L=='pt'?p:e)}</div><div class="ec-stat ${T&&T.p<.05?'sg':''}">${T?fm(T.sen*10,2)+'/dec · p='+fm(T.p,3):'—'}</div></div>`}).join('');
+ const m=D.META.find(q=>q[0]==selIdx),vA=A.map(a=>a[selIdx]),vT=trend(ysb,Abase.map(a=>a[selIdx])),mu=avg(vA.filter(q=>q!=null));
+ $('etit').textContent=`${selIdx} — ${L=='pt'?m[1]:m[2]} [${esc(m[3])}]`;
+ const xr=ys.length?[ys[0]-.6,ys[ys.length-1]+.6]:[-1,1];
+ draw('plE1',[bar(ys,vA,selIdx,vA.map(q=>q!=null&&q>=mu?'#D55E00':'#0072B2'),.6),
+  vT?{x:[Abase[0].year,Abase[Abase.length-1].year],y:[vT.sen*Abase[0].year+vT.ic,vT.sen*Abase[Abase.length-1].year+vT.ic],mode:'lines',line:{color:'#000',width:2},name:'Sen'}:{}],
+  {xaxis:{tickmode:'array',tickvals:ys,ticktext:ys.map(String),dtick:1,range:xr},yaxis:{title:esc(m[3])},showlegend:false,
+   annotations:vT?[{text:`Sen ${fm(vT.sen*10,2)} [${fm(vT.lo*10,2)}; ${fm(vT.hi*10,2)}] ${esc(m[3])}/dec · MK p=${fm(vT.p,3)}`,x:0,y:1,xref:'paper',yref:'paper',showarrow:false,xanchor:'left',yanchor:'bottom'}]:[]});
+ draw('plE2',['Rx1day','Rx5day'].map((k,i)=>({x:D.RET[k].map(r=>r.T),y:D.RET[k].map(r=>r.rl),name:k,mode:'lines+markers',line:{color:OK[i]},error_y:{type:'data',symmetric:false,array:D.RET[k].map(r=>r.hi-r.rl),arrayminus:D.RET[k].map(r=>r.rl-r.lo),color:OK[i]}})),
+  {xaxis:{type:'log',title:L=='pt'?'Período de retorno (anos)':'Return period (years)',tickvals:[2,5,10,20,50,100],ticktext:['2','5','10','20','50','100']},yaxis:{title:'mm'}});
+ const {Q}=prep(),yy=[...new Set(Q.map(r=>r.y))].sort(),mon=[1,2,3,4,5,6,7,8,9,10,11,12];
+ const mk=k=>yy.map(y=>mon.map(mo=>{const r=Q.find(q=>q.y==y&&q.mo==mo);return r?r[k]:null}));
+ hm('plE3',mk('hot'),mon.map(pad),yy,'Viridis','dias',{zmin:0});hm('plE4',mk('cold'),mon.map(pad),yy,'Viridis','dias',{zmin:0})}
+function bootCI(arr,n_boot=500){
+  if(arr.length<3)return null;
+  const meds=[];
+  for(let i=0;i<n_boot;i++){
+    const sp=[];
+    for(let j=0;j<arr.length;j++)sp.push(arr[Math.floor(Math.random()*arr.length)]);
+    sp.sort((a,b)=>a-b);
+    meds.push(sp[Math.floor(sp.length/2)]);
+  }
+  meds.sort((a,b)=>a-b);
+  return{med:meds[Math.floor(meds.length/2)],lo:meds[Math.floor(meds.length*0.025)],hi:meds[Math.floor(meds.length*0.975)]};
+}
+function boxes(id,key,yt){
+  const{P,s}=prep(),cats=s.se=='ALL'?['DJF','MAM','JJA','SON']:[s.se],
+    q=P.filter(r=>r[key]!=null&&cats.includes(r.se)),
+    tr=[],an=[];
+  ['LA','NE','EL'].forEach(ph=>{
+    const z=q.filter(r=>r.ph==ph&&r[key]!=null);
+    tr.push({
+      type:'box',
+      name:t(ph)+' (n='+z.length+')',
+      x:z.map(r=>r.se),
+      y:z.map(r=>r[key]),
+      marker:{color:PH[ph],size:4,opacity:0.6},
+      boxpoints:'all',jitter:0.4,pointpos:-1.8,boxmean:'sd'
+    });
+  });
+  cats.forEach(se=>{
+    const f=ph=>q.filter(r=>r.ph==ph&&r.se==se&&r[key]!=null).map(r=>r[key]);
+    const EL=f('EL'),LA=f('LA');
+    const p=mw(EL,LA);
+    const ciEL=bootCI(EL),ciLA=bootCI(LA);
+    let txt='';
+    if(p!=null)txt+='p='+fm(p,3);
+    if(ciEL)txt+=' | EL med '+fm(ciEL.med,1)+' ['+fm(ciEL.lo,1)+','+fm(ciEL.hi,1)+']';
+    if(ciLA)txt+=' | LA med '+fm(ciLA.med,1)+' ['+fm(ciLA.lo,1)+','+fm(ciLA.hi,1)+']';
+    an.push({text:p!=null?'p='+fm(p,3):'',x:se,y:1.04,xref:'x',yref:'paper',showarrow:false,yanchor:'bottom',font:{size:9}});
+  });
+  draw(id,tr,{boxmode:'group',xaxis:{categoryorder:'array',categoryarray:cats},yaxis:{title:yt,zeroline:true},annotations:an});
+}
+const shiftYM=(ym,l)=>{let y=+ym.slice(0,4),m=+ym.slice(5)-l;while(m<1){m+=12;y--}while(m>12){m-=12;y++}return `${y}-${pad(m)}`};
+function rEnso(){const {P,s,cl,R}=prep(),Qse=P.filter(r=>s.se=='ALL'||r.se==s.se),o=Qse.filter(r=>r.oni!=null),x=o.map(r=>r.m+'-01'),sh=s.se=='ALL'?shapes(P):[];
+ draw('plN1',[{x,y:o.map(r=>r.oni),mode:'lines',line:{color:'#111',width:1.5},name:'ONI'}],{shapes:[...sh,{type:'line',xref:'paper',x0:0,x1:1,y0:.5,y1:.5,line:{dash:'dot',color:'#D55E00'}},{type:'line',xref:'paper',x0:0,x1:1,y0:-.5,y1:-.5,line:{dash:'dot',color:'#0072B2'}}],yaxis:{title:'ONI (°C)'},showlegend:false});
+ boxes('plN2','ppc','%');boxes('plN3','ata','°C');boxes('plN4','rx1','mm');
+ const Rmap={};R.forEach(r=>Rmap[r.m]=r);
+ const lags=[0,1,2,3,4,5,6],cr=(key,l)=>{const a=[],b=[];P.forEach(r=>{const lm=shiftYM(r.m,l),o2=D.ONI[lm];if(r[key]!=null&&o2!=null){a.push(o2);b.push(r[key])}});
+  const n=a.length;if(n<8)return{r:null,p:null};const ma=avg(a),mb=avg(b);let sab=0,saa=0,sbb=0;a.forEach((v,i)=>{sab+=(v-ma)*(b[i]-mb);saa+=(v-ma)**2;sbb+=(b[i]-mb)**2});
+  if(!saa||!sbb)return{r:null,p:null};const rr=sab/Math.sqrt(saa*sbb),tt=rr*Math.sqrt((n-2)/Math.max(1e-9,1-rr*rr));return{r:rr,p:erfc(Math.abs(tt)/Math.SQRT2)}};
+ const mkb=(key,nme,c)=>{const q=lags.map(l=>cr(key,l));return{type:'bar',x:lags,y:q.map(z=>z.r),name:nme,marker:{color:c},text:q.map(z=>z.p!=null&&z.p<.05?'*':''),textposition:'outside'}};
+ draw('plN5',[mkb('ppc',L=='pt'?'Precipitação':'Precipitation','#009E73'),mkb('ata',L=='pt'?'Temperatura':'Temperature','#D55E00')],{barmode:'group',xaxis:{title:'lag (meses/months)',dtick:1},yaxis:{title:'r (* p<0,05)',range:[-.6,.6]}});
+ const ev=[1997,2002,2009,2015,2023,2026],mm=[7,8,9,10,11,12,1,2,3,4,5,6],tr=ev.map((y0,i)=>{let c=0;const yv=mm.map(m=>{const r=Rmap[`${m>=7?y0:y0+1}-${pad(m)}`];if(!r||r.pr==null)return null;c+=r.pr;return c});
+  return{x:mm.map(m=>MN[m-1]),y:yv,name:`${y0}/${String(y0+1).slice(2)}`,mode:'lines+markers',connectgaps:false,line:{color:OK[i%7],width:y0==2026?4:2}}});
+ tr.splice(0,tr.length,...tr.filter(o=>o.y[0]!=null));let cc=0;tr.push({x:mm.map(m=>MN[m-1]),y:mm.map(m=>{cc+=cl[m].pr||0;return cc}),name:t('normal'),mode:'lines',line:{color:'#888',dash:'dash'}});
+ draw('plN6',tr,{xaxis:{type:'category'},yaxis:{title:L=='pt'?'Chuva acumulada (mm)':'Cumulative rainfall (mm)'}})}
+const dd=d=>d==null?'—':new Date(2001,0,d).toLocaleDateString(L=='pt'?'pt-BR':'en-US',{day:'2-digit',month:'short'});
+function rAgro(){
+  const s=st(), a0=+s.a.slice(0,4), a1=+s.b.slice(0,4);
+  const A=D.AG.filter(a=>a.year>=a0 && a.year<=a1);
+  const ys=A.map(a=>a.year);
+  const xr=ys.length?[ys[0]-.6, ys[ys.length-1]+.6]:[-1,1];
+  const ax={tickmode:'array',tickvals:ys,ticktext:ys.map(String),dtick:1,range:xr};
+  const {P,Q}=prep();
+
+  const hfD=A.filter(a=>a.hf_dam!=null);
+  const hfM=A.filter(a=>a.hf_mon!=null);
+  const tf=trend(hfM.map(a=>a.year), hfM.map(a=>a.hf_mon));
+  draw('plA1',[
+    {x:hfD.map(a=>a.year), y:hfD.map(a=>a.hf_dam), name:'Damário (1998)', mode:'lines+markers', line:{color:'#0072B2'}},
+    {x:hfM.map(a=>a.year), y:hfM.map(a=>a.hf_mon), name:'Monteiro-Farias (2013)', mode:'lines+markers', line:{color:'#D55E00'}},
+    ...(tf?[{x:[hfM[0].year, hfM[hfM.length-1].year], y:[tf.sen*hfM[0].year+tf.ic, tf.sen*hfM[hfM.length-1].year+tf.ic], mode:'lines', line:{color:'#111', width:2, dash:'dash'}, showlegend:false}]:[])
+  ],{
+    xaxis:ax, yaxis:{title:'Horas de Frio (HF)'},
+    shapes:[
+      {type:'line', xref:'paper', x0:0, x1:1, y0:75, y1:75, line:{color:'#c53030', dash:'dot', width:1}},
+      {type:'line', xref:'paper', x0:0, x1:1, y0:200, y1:200, line:{color:'#dd6b20', dash:'dash', width:1}},
+      {type:'line', xref:'paper', x0:0, x1:1, y0:450, y1:450, line:{color:'#2b6cb0', dash:'dash', width:1}}
+    ],
+    annotations:[
+      {text:'<75 inapto', x:0, y:75, xref:'paper', yref:'y', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:9, color:'#c53030'}},
+      {text:'Grupo I (75-200)', x:0, y:200, xref:'paper', yref:'y', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:9, color:'#dd6b20'}},
+      {text:'Grupo II (200-450)', x:0, y:450, xref:'paper', yref:'y', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:9, color:'#2b6cb0'}},
+      ...(tf?[{text:`Tendência HF: ${fm(tf.sen,1)} HF/ano (${fm(tf.sen*10,1)} HF/déc · p=${fm(tf.p,3)})`, x:1, y:1, xref:'paper', yref:'paper', showarrow:false, xanchor:'right', yanchor:'top', font:{size:10}}]:[])
+    ]
+  });
+
+  const zC=['#c53030','#ecc94b','#e69f00','#2b6cb0'], zN=['inapto','GI','GII','GIII'];
+  draw('plA1z',[{
+    x:ys, y:A.map(a=>a.zarc),
+    type:'bar',
+    marker:{color:A.map(a=>a.zarc!=null?zC[a.zarc]:'#cbd5e0')},
+    text:A.map(a=>a.hf_mon!=null?fm(a.hf_mon,0):''),
+    textposition:'outside', textfont:{size:8},
+    hovertext:A.map(a=>a.hf_mon!=null?`${a.year} · ${zN[a.zarc]} · ${fm(a.hf_mon,0)} HF`:''),
+    hoverinfo:'text'
+  }],{
+    xaxis:ax, yaxis:{title:'ZARC', range:[0,3.5], tickvals:[0,1,2,3], ticktext:['Inapto','GI','GII','GIII']},
+    showlegend:false
+  });
+
+  const t1=trend(ys, A.map(a=>a.tnm));
+  const t2=trend(ys, A.map(a=>a.txm));
+  const lnT=(T)=>T?{x:[ys[0], ys[ys.length-1]], y:[T.sen*ys[0]+T.ic, T.sen*ys[ys.length-1]+T.ic], mode:'lines', line:{color:'#111', width:2, dash:'dash'}, showlegend:false}:null;
+  draw('plA2t',[
+    {x:ys, y:A.map(a=>a.tnm), name:'Tmin', mode:'lines+markers', line:{color:'#0072B2'}},
+    {x:ys, y:A.map(a=>a.txm), name:'Tmax', mode:'lines+markers', line:{color:'#D55E00'}},
+    lnT(t1), lnT(t2)
+  ].filter(Boolean), {
+    xaxis:ax, yaxis:{title:'°C'},
+    annotations:[
+      t1?{text:`Tmin: ${fm(t1.sen*10,2)} °C/déc (p=${fm(t1.p,3)})`, x:0, y:1, xref:'paper', yref:'paper', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:10, color:'#0072B2'}}:null,
+      t2?{text:`Tmax: ${fm(t2.sen*10,2)} °C/déc (p=${fm(t2.p,3)})`, x:0, y:0.93, xref:'paper', yref:'paper', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:10, color:'#D55E00'}}:null
+    ].filter(Boolean)
+  });
+
+  draw('plA1g',[
+    {x:ys, y:A.map(a=>a.gdd5), name:'Base 5 °C (trigo/aveia)', mode:'lines', line:{color:'#38a169'}},
+    {x:ys, y:A.map(a=>a.gdd10), name:'Base 10 °C (milho/soja)', mode:'lines', line:{color:'#dd6b20'}},
+    {x:ys, y:A.map(a=>a.gdd15), name:'Base 15 °C (algodão/verão)', mode:'lines', line:{color:'#c53030'}}
+  ], {xaxis:ax, yaxis:{title:'°C·dia'}, legend:{orientation:'h', y:-0.25}});
+
+  draw('plA2h',[
+    {x:ys, y:A.map(a=>a.heat30), name:'Tmax > 30 °C', type:'bar', marker:{color:'#dd6b20'}},
+    {x:ys, y:A.map(a=>a.heat35), name:'Tmax > 35 °C', type:'bar', marker:{color:'#c53030'}}
+  ], {xaxis:ax, yaxis:{title:'dias'}, barmode:'group'});
+
+  const A2=A.filter(a=>a.eto!=null);
+  const ys2=A2.map(a=>a.year);
+  const ax2=ys2.length?{tickmode:'array',tickvals:ys2,ticktext:ys2.map(String),dtick:1,range:[ys2[0]-.6,ys2[ys2.length-1]+.6]}:{};
+  if(A2.length) draw('plA2',[
+    bar(ys2, A2.map(a=>a.eto), 'ETo', '#E69F00', .6),
+    {x:ys2, y:A2.map(a=>a.wb), name:'P − ETo', mode:'lines+markers', line:{color:'#000'}}
+  ], {xaxis:ax2, yaxis:{title:'mm'}});
+  else Plotly.purge('plA2');
+
+  const etoM=[], prM=[];
+  for(let mo=1; mo<=12; mo++){
+    const q=P.filter(r=>r.mo==mo);
+    const e=q.filter(r=>r.eto!=null).map(r=>r.eto);
+    const pv=q.filter(r=>r.pr!=null).map(r=>r.pr);
+    etoM.push(e.length>=3 ? avg(e) : null);
+    prM.push(pv.length>=3 ? avg(pv) : null);
+  }
+  const wbM=etoM.map((e,i)=>e!=null&&prM[i]!=null?prM[i]-e:null);
+  draw('plA2e', [{x:MN, y:etoM, mode:'lines+markers', line:{color:'#E69F00'}, name:'ETo', connectgaps:false}],
+       {xaxis:{type:'category'}, yaxis:{title:'mm/mês'}, showlegend:false});
+
+  draw('plA2w', [
+    {x:MN, y:prM, name:'Chuva', type:'bar', marker:{color:'#01665e'}},
+    {x:MN, y:etoM, name:'ETo', type:'bar', marker:{color:'#E69F00'}},
+    {x:MN, y:wbM, name:'P − ETo', type:'line', mode:'lines+markers', line:{color:'#1a1d21'}, connectgaps:false}
+  ], {xaxis:{type:'category'}, yaxis:{title:'mm/mês'}, barmode:'group'});
+
+  const Q3=Q.filter(r=>r.rs!=null);
+  if(Q3.length) draw('plA3',[{
+    x:Q3.map(r=>r.m+'-01'), y:Q3.map(r=>r.rs), mode:'lines',
+    line:{color:'#CC79A7'}, name:'Rs', connectgaps:false
+  }], {yaxis:{title:'MJ m⁻² d⁻¹'}, showlegend:false});
+  else Plotly.purge('plA3');
+
+  const by={}; D.AG.forEach(a=>by[a.year]=a);
+  $('tf').innerHTML=`<tr><th>${L=='pt'?'Ano':'Year'}</th><th class="n">${L=='pt'?'Dias de geada':'Frost days'}</th><th class="n">${L=='pt'?'Primeira':'First'}</th><th class="n">${L=='pt'?'Última':'Last'}</th><th class="n">${L=='pt'?'Livre de geada (dias)':'Frost-free (days)'}</th></tr>`+
+    A.filter(a=>a.fd!=null).map(a=>{
+      const nx=by[a.year+1];
+      const ff=(a.last!=null && nx && nx.first!=null) ? (365-a.last+nx.first) : null;
+      return `<tr><td>${a.year}</td><td class="n">${a.fd}</td><td class="n">${dd(a.first)}</td><td class="n">${dd(a.last)}</td><td class="n">${ff??'—'}</td></tr>`;
+    }).join('');
+
+  const sum=$('agroSum');
+  if(sum){
+    const yl=A[A.length-1]||{};
+    const zN=['Inapto (<75 HF)','Grupo I (75-200 HF)','Grupo II (200-450 HF)','Grupo III (≥450 HF)'];
+    const parts=[];
+    if(t1)parts.push(`<b>Tmin:</b> ${fm(t1.sen*10,2)} °C/déc (p=${fm(t1.p,3)})`);
+    if(t2)parts.push(`<b>Tmax:</b> ${fm(t2.sen*10,2)} °C/déc (p=${fm(t2.p,3)})`);
+    if(tf)parts.push(`<b>HF (Monteiro):</b> ${fm(tf.sen,1)} HF/ano (${fm(tf.sen*10,1)}/déc, p=${fm(tf.p,3)})`);
+    if(yl.hf_mon!=null)parts.push(`<b>${yl.year}:</b> ${fm(yl.hf_mon,0)} HF · ${zN[yl.zarc]}`);
+    if(parts.length){sum.style.display='block'; sum.innerHTML=(L=='pt'?'<b>Resumo agronômico:</b> ':'<b>Agro summary:</b> ')+parts.join(' · ')}
+    else sum.style.display='none';
+  }
+
+  if(D.SPI && $('plAspi')){
+    const d0=D.SPI.dates, scales=[1,3,6,12], cols=['#56B4E9','#009E73','#E69F00','#D55E00'];
+    let firstIdx=d0.length;
+    for(let i=0;i<d0.length;i++){
+      if(scales.some(sc=>D.SPI.scales[String(sc)].spi[i]!=null)){firstIdx=i;break;}
+    }
+    const d=d0.slice(firstIdx);
+    const mk=(kind)=>scales.map((sc,i)=>({
+      x:d, y:D.SPI.scales[String(sc)][kind].slice(firstIdx),
+      name:kind.toUpperCase()+'-'+sc+'m', mode:'lines',
+      line:{color:cols[i], width:1.5}, connectgaps:false
+    }));
+    const lay_s={
+      yaxis:{title:'SPI (σ)', range:[-3,3], zeroline:true},
+      shapes:[
+        {type:'line', xref:'paper', x0:0, x1:1, y0:1, y1:1, line:{dash:'dot', color:'#c53030', width:1}},
+        {type:'line', xref:'paper', x0:0, x1:1, y0:-1, y1:-1, line:{dash:'dot', color:'#c53030', width:1}},
+        {type:'line', xref:'paper', x0:0, x1:1, y0:-1.5, y1:-1.5, line:{dash:'dash', color:'#c53030', width:1, opacity:0.5}},
+        {type:'line', xref:'paper', x0:0, x1:1, y0:1.5, y1:1.5, line:{dash:'dash', color:'#2b6cb0', width:1, opacity:0.5}}
+      ],
+      annotations:[
+        {text:'< -1.5 severo', x:0, y:-1.5, xref:'paper', yref:'y', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:9, color:'#c53030'}},
+        {text:'> +1.5 muito úmido', x:0, y:1.5, xref:'paper', yref:'y', showarrow:false, xanchor:'left', yanchor:'bottom', font:{size:9, color:'#2b6cb0'}}
+      ]
+    };
+    draw('plAspi', mk('spi'), lay_s);
+    if($('plAspei'))draw('plAspei', mk('spei'), lay_s);
+  }
+
+  if($('plAchill')){
+    const yy=[...new Set(P.map(r=>r.y))].sort(), mon=[1,2,3,4,5,6,7,8,9,10,11,12];
+    const z=yy.map(y=>mon.map(mo=>{
+      const r=P.find(q=>q.y==y&&q.mo==mo);
+      return r&&r.chill_m!=null?r.chill_m:-1;
+    }));
+    const flat=z.flat().filter(v=>v>=0);
+    const zmax=Math.max(10, Math.ceil(Math.max(...flat)));
+    const cs=[
+      [0,    'rgb(200,200,200)'],
+      [0.04, 'rgb(255,255,204)'],
+      [0.25, 'rgb(161,218,180)'],
+      [0.50, 'rgb(65,182,196)'],
+      [0.75, 'rgb(44,127,184)'],
+      [1,    'rgb(37,52,148)']
+    ];
+    hm('plAchill', z, mon.map(pad), yy, cs, 'dias', {zmin:-1, zmax:zmax, hoverongaps:false});
+    Plotly.relayout('plAchill', {annotations:[
+      {text:'cinza = sem dado · escala 0–'+zmax+' dias (mais dias = mais escuro)',
+       x:0, y:-0.10, xref:'paper', yref:'paper', showarrow:false,
+       xanchor:'left', font:{size:9, color:'#666'}}
+    ]});
+  }
+}
+const RL={temp_mean:'Temp. média (°C)',temp_max:'Temp. máx. média (°C)',temp_min:'Temp. mín. média (°C)',temp_max_abs:'Temp. máx. absoluta (°C)',temp_min_abs:'Temp. mín. absoluta (°C)',precip:'Precipitação (mm)',precip_max24:'Chuva máx. em 24 h (mm)',precip_days:'Dias com chuva',ur:'Umidade relativa (%)',evap_tank:'Evaporação tanque (mm)',insol:'Insolação (h)',rad:'Radiação (cal cm⁻² d⁻¹)',nebul:'Nebulosidade (0–10)',pressao:'Pressão (mb)',vento:'Vento médio (m/s)',vento_max:'Vento máx. (m/s)',geada_days:'Dias de geada',granizo_days:'Dias de granizo',orvalho_days:'Dias de orvalho',nevoeiro_days:'Dias de nevoeiro'};
+let MAP=null;
+function rMap(){if(!window.LF||!$('map'))return;if(!MAP){MAP=LF.map('map',{scrollWheelZoom:false}).setView([D.lat,D.lon],10);
+ LF.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP);
+ MAP.on('tileerror',()=>{const fb=$('mapFallback');if(fb&&!fb.dataset.shown){fb.dataset.shown='1';const m=$('map');if(m)m.style.display='none';fb.style.display='block';fb.innerHTML='<div style="padding:16px;font:12px Roboto;color:#4a5568;line-height:1.6"><b>'+(D.titulo||D.nome)+'</b><br>Lat: '+D.lat+' · Lon: '+D.lon+' · Alt: '+(D.alt||0)+' m<br><span style="color:#a0aec0">Mapa indisponível offline (tiles bloqueados). Coordenadas exibidas acima.</span></div>'}});
+ LF.circleMarker([D.lat,D.lon],{radius:8,color:'#E8960C',fillOpacity:.9}).addTo(MAP).bindPopup(`${D.titulo||D.nome} · ${D.coord}`);
+ if(D.id=='pelotas')LF.circleMarker([-31.7,-52.4],{radius:7,color:'#0072B2',fillOpacity:.9}).addTo(MAP).bindPopup('Estação Automática Embrapa (tempo real, não usada na série) · 31°42\'S 52°24\'W · 57 m')}
+ $('mapn').textContent=L=='pt'?'Laranja: Estação Agroclimatológica (série histórica deste painel). Azul: estação automática da Embrapa, tempo real, outra localização e altitude, não misturada à série.':'Orange: Agroclimatological Station (this panel series). Blue: Embrapa automatic station, real time, different location and altitude, not mixed into the series.';
+ setTimeout(()=>MAP.invalidateSize(),250)}
+function rQual(){const C=D.C;hm('plQ1',C.matrix,Array.from({length:12},(_,i)=>pad(i+1)),C.years,'Viridis','%',{zmin:0,zmax:100,text:C.matrix.map(r=>r.map(v=>v==null?'':v)),texttemplate:'%{text}',textfont:{size:8}});
+ const R=D.R,rows=Object.keys(RL).filter(k=>R[k+'_mes']!=null).map(k=>`<tr><td>${RL[k]}</td><td class="n">${fm(R[k+'_mes'],1)}</td><td class="n">${fm(R[k+'_normal'],1)}</td></tr>`).join(''),
+ q=(D.QC||[]).map(r=>`<tr><td>${esc(r.m)}</td><td>${esc(r.qc)}</td></tr>`).join('');
+ $('qm').innerHTML=`<p>${D.titulo||D.nome} · ${D.coord} · ${L=='pt'?'normal do boletim':'bulletin normal'}: ${esc(R.normal_periodo||'1971–2000')} · ${L=='pt'?'dados':'data'}: ${D.last} · ${L=='pt'?'gerado':'generated'}: ${D.gen} · sha256: ${D.hash}</p>
+ <details><summary>${L=='pt'?'Meses incompletos':'Incomplete months'} (${C.missing.length})</summary><p>${C.missing.join(', ')||'—'}</p></details>
+ <table class="d"><tr><th>${esc(R.month||'')}</th><th class="n">${L=='pt'?'Mês':'Month'}</th><th class="n">${t('normal')}</th></tr>${rows}</table>
+ <details><summary>${L=='pt'?'Alertas de QC do boletim':'Bulletin QC alerts'} (${(D.QC||[]).length})</summary><table class="d">${q}</table></details>`;
+  if($('plApettitt') && D.PET){
+    const pt=D.PET.tmin, px=D.PET.tmax, rows2=[];
+    if(pt)rows2.push(['Tmin', pt.K, pt.p, pt.change_year, pt.p<0.05?'⚠ quebra significativa':'✓ sem quebra']);
+    if(px)rows2.push(['Tmax', px.K, px.p, px.change_year, px.p<0.05?'⚠ quebra significativa':'✓ sem quebra']);
+    $('plApettitt').innerHTML=
+      '<table class="d"><tr><th>Variável</th><th class="n">K</th><th class="n">p-valor</th><th class="n">Ano quebra</th><th>Interpretação</th></tr>'+
+      rows2.map(r=>`<tr><td>${r[0]}</td><td class="n">${fm(r[1],1)}</td><td class="n">${fm(r[2],4)}</td><td class="n">${r[3]}</td><td>${r[4]}</td></tr>`).join('')+
+      '</table><p class="ks">Teste de Pettitt (1979) para ponto de mudança em séries anuais. Valida a concatenação das estações (1971-1997 antiga 2 m · 1998-2025 EAP 13,2 m). p > 0,05 indica ausência de quebra estrutural significativa.</p>';
+  }
+  if($('refsBox')){
+    $('refsBox').innerHTML=`
+      <ol style="font-size:11px;line-height:1.7;padding-left:20px">
+        <li><b>Bandeli Jr., A.L.; Ávila, A.M.H. (2025).</b> Tendências no acúmulo de horas de frio para pessegueiro em Pelotas/RS: análise de série histórica de 55 anos. <i>(em preparação)</i></li>
+        <li>Karl, T.R.; Nicholls, N.; Ghazi, A. (1999). CLIVAR/GCOS/WMO workshop on indices and indicators for climate extremes. <i>Climatic Change</i>, 42, 3-7.</li>
+        <li>Peterson, T.C. et al. (2001). Report on the Activities of the Working Group on Climate Change Detection. WMO/TD 1071.</li>
+        <li>Zhang, X. et al. (2005). Avoiding inhomogeneity in percentile-based indices of temperature extremes. <i>J. Climate</i>, 18, 1641-1651.</li>
+        <li>McKee, T.B.; Doesken, N.J.; Kleist, J. (1993). The relationship of drought frequency and duration to time scales. AMS Preprints, 179-184.</li>
+        <li>Vicente-Serrano, S.M.; Beguería, S.; López-Moreno, J.I. (2010). A multiscalar drought index sensitive to global warming: SPEI. <i>J. Climate</i>, 23, 1696-1718.</li>
+        <li>Damário, A.; Pascale, A.J.; Bustos, C. (1998). Método simplificado para la estimación agroclimática de horas de frío anuales. <i>Facultad de Agronomía</i>, 18(1-2), 93-97.</li>
+        <li>Monteiro, J.E.B.A.; Farias, A.R. (2013). Horas de frio em cenários de mudanças climáticas na região Sul do Brasil. <i>XVIII Congresso Brasileiro de Agrometeorologia</i>, Belém.</li>
+        <li>Pettitt, A.N. (1979). A non-parametric approach to the change-point problem. <i>J. R. Stat. Soc. C</i>, 28(2), 126-135.</li>
+        <li>Hargreaves, G.H.; Samani, Z.A. (1985). Reference crop evapotranspiration from temperature. <i>Appl. Eng. Agric.</i>, 1(2), 96-99.</li>
+        <li>Portaria SPA/MAPA nº 7/2023 — ZARC para pêssego no RS.</li>
+        <li>Embrapa Clima Temperado / UFPel / INMET — boletins agroclimatológicos da Estação Agroclimatológica de Pelotas (31°52'S, 52°21'W, 13,24 m).</li>
+        <li>NOAA CPC — Oceanic Niño Index (ONI 3.4).</li>
+      </ol>`;
+  }
+  rMap();
+}
+const FIG=['plOv1','plOv2','plOv3','plS1','plS2','plS3','plZ1','plZ2','plZ3','plZ4','plZ5','plE1','plE2','plE3','plE4','plN1','plN2','plN3','plN4','plN5','plN6','plA1','plA2','plA3','plQ1'];
+function rExp(){$('tx').innerHTML=FIG.map(id=>`<tr><td>${esc($(id).closest('.card').querySelector('.hd span').textContent)}</td><td class="n"><button class="btn" onclick="ex('${id}','svg')">SVG</button> <button class="btn" onclick="ex('${id}','png',300)">300</button> <button class="btn" onclick="ex('${id}','png',600)">600</button> <button class="btn" onclick="cap('${id}')">TXT</button></td></tr>`).join('')}
+async function ex(id,f,dpi){
+  const g=$(id),p=g.closest('.panel');
+  if(p&&!p.classList.contains('on')){show(p.id.slice(2));await new Promise(r=>setTimeout(r,500))}
+  const mm=+$('cw').value||180,w=Math.round(mm/25.4*96),h=Math.round(w*(mm>100?.62:.85));
+  const fpx=12;
+  const gl=g.layout||{};
+  const lay2={...gl,width:w,height:h,
+    font:{family:'Arial, Helvetica, sans-serif',size:fpx,color:'#111'},
+    margin:{l:70,r:60,t:40,b:90},
+    legend:{...(gl.legend||{}),font:{size:fpx-1}},
+    xaxis:{...(gl.xaxis||{}),tickfont:{size:fpx-1},titlefont:{size:fpx}},
+    yaxis:{...(gl.yaxis||{}),tickfont:{size:fpx-1},titlefont:{size:fpx}}};
+  const clone=document.createElement('div');
+  clone.style.cssText=`position:fixed;left:-9999px;top:0;width:${w}px;height:${h}px`;
+  document.body.appendChild(clone);
+  const cardTitle=($(id).closest('.card')?.querySelector('.hd span')?.textContent)||id;
+  const hasLegend=g.data.some(tr=>tr.name) && !g.data.some(tr=>tr.type=='heatmap');
+  const lay3={...lay2,
+    title:{text:cardTitle,font:{size:fpx+1,family:'Arial, Helvetica, sans-serif'},x:0.5,xanchor:'center',y:0.97,yanchor:'top'},
+    margin:{...lay2.margin,t:36},
+    showlegend:hasLegend,
+    legend:{orientation:'h',x:0.5,xanchor:'center',y:-0.18,yanchor:'top',
+            bgcolor:'rgba(255,255,255,0.92)',bordercolor:'#cbd2d9',borderwidth:1,
+            font:{size:fpx-1}}};
+  await Plotly.newPlot(clone,g.data,lay3,{staticPlot:true});
+  const sc=f=='svg'?1:dpi/96;
+  await Plotly.downloadImage(clone,{format:f,width:w,height:h,scale:sc,filename:`sinca_${D.id}_${id}_${mm}mm`});
+  Plotly.purge(clone);clone.remove();
+}
+function cap(id){const s=st(),ti=$(id).closest('.card').querySelector('.hd span').textContent,nr=s.nr=='OF'?'normal oficial do boletim (1971–2000)':`normal amostral ${s.b0}–${s.b1}`;
+ dl(`sinca_${D.id}_${id}_legenda.txt`,`${ti}. SINCA · ${D.titulo||D.nome} (${D.coord}). Período: ${s.a} a ${s.b}; estação do ano: ${s.se}; fase ENSO: ${s.en}. Referência mensal: ${nr}; percentis ETCCDI: TX/TN ${D.base.join('–')}, chuva ${D.baseP.join('–')}; temperatura anterior a 1998 da estação antiga (${D.PRE}). Método: Sen/Mann-Kendall (IC 95%, ajuste de autocorrelação lag 1), ONI NOAA CPC. Fonte: boletins agroclimatológicos Embrapa Clima Temperado/UFPel/INMET. Dados até ${D.last}; gerado em ${D.gen}; sha256 ${D.hash}.`,'text/plain')}
+function dl(n,tx,mi){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([tx],{type:mi}));a.download=n;a.click()}
+function csvP(id){const g=$(id),o=['trace,x,y,z'];g.data.forEach(tr=>{if(tr.type=='heatmap')tr.z.forEach((r,i)=>r.forEach((v,j)=>o.push([tr.name||'',tr.x[j],tr.y[i],v??''].join(','))));else(tr.x||[]).forEach((x,i)=>o.push([tr.name||'',x,tr.y?tr.y[i]??'':'',''].join(',')))});dl(`sinca_${D.id}_${id}.csv`,o.join('\n'),'text/csv')}
+function csvM(){const{P,pass}=prep();dl(`sinca_${D.id}_mensal.csv`,'m,pr_mm,ta,tx,tn,ur,rs_MJ,eto,ppc,ata,oni,fase\n'+P.filter(pass).map(r=>[r.m,r.pr,r.ta,r.tx,r.tn,r.ur,r.rs,r.eto,r.ppc,r.ata,r.oni,r.ph].map(v=>v==null?'':typeof v=='number'?+v.toFixed(3):v).join(',')).join('\n'),'text/csv')}
+function tex(){const s=st(),a0=+s.a.slice(0,4),a1=+s.b.slice(0,4),A=D.A.filter(a=>a.year>=a0&&a.year<=a1),ys=A.map(a=>a.year);
+ dl(`sinca_${D.id}_etccdi.tex`,'\\begin{tabular}{llrrr}\n\\hline Index & Unit & Mean & Sen (/decade) & MK $p$ \\\\ \\hline\n'+D.META.map(([c,p,e,u])=>{const v=A.map(a=>a[c]),T=trend(ys,v);return`${c} & ${u.replace('%','\\%')} & ${fm(avg(v.filter(q=>q!=null)),1)} & ${T?fm(T.sen*10,2):'--'} & ${T?fm(T.p,3):'--'} \\\\`}).join('\n')+'\n\\hline\n\\end{tabular}\n','text/plain')}
+function evTr(R,cl){const mm=[7,8,9,10,11,12,1,2,3,4,5,6],Rm={};R.forEach(r=>Rm[r.m]=r);
+ const tr=[1997,2002,2009,2015,2023,2026].map((y0,i)=>{let c=0;return{x:mm.map(m=>MN[m-1]),y:mm.map(m=>{const r=Rm[`${m>=7?y0:y0+1}-${pad(m)}`];if(!r||r.pr==null)return null;c+=r.pr;return c}),name:`${y0}/${String(y0+1).slice(2)}`,mode:'lines+markers',connectgaps:false,line:{color:OK[i%7],width:y0==2026?4:2}}});
+ tr.splice(0,tr.length,...tr.filter(o=>o.y[0]!=null));let cc=0;tr.push({x:mm.map(m=>MN[m-1]),y:mm.map(m=>{cc+=cl[m].pr||0;return cc}),name:t('normal'),mode:'lines',line:{color:'#888',dash:'dash'}});return tr}
+function imgSize(u){return new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.onerror=()=>r([1,1]);i.src=u})}
+async function snap(data,o,w,h){const d=document.createElement('div');d.style.cssText='position:fixed;left:-9999px;top:0;width:'+w+'px;height:'+h+'px';document.body.appendChild(d);
+ const fpx=16, base=lay(o);
+ const lay2={...base,width:w,height:h,font:{family:'Arial, Helvetica, sans-serif',size:fpx,color:'#111'},margin:{l:70,r:40,t:24,b:70},
+  legend:{...base.legend,font:{size:fpx-2}},
+  xaxis:{...base.xaxis,tickfont:{size:fpx-2},titlefont:{size:fpx}},
+  yaxis:{...base.yaxis,tickfont:{size:fpx-2},titlefont:{size:fpx}}};
+ await Plotly.newPlot(d,data,lay2,{staticPlot:true});
+ const u=await Plotly.toImage(d,{format:'png',width:w,height:h,scale:2});
+ Plotly.purge(d);d.remove();return u}
+async function reportPDF(){if(!window.jspdf){alert('jsPDF indisponível');return}
+ const {R,cl,s}=prep(),J=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),W=210,M=14,CW=W-2*M;let y=M,pg=1;
+ const foot=()=>{J.setFontSize(7);J.setTextColor(110);J.text(`SINCA · ${D.titulo||D.nome} (Embrapa/UFPel/INMET) · ONI NOAA CPC · dados até ${D.last} · gerado ${D.gen} · sha256 ${D.hash} · pág. ${pg}`,M,289);J.setTextColor(0)};
+ const np=()=>{foot();J.addPage();pg++;y=M};
+ const tx=(str,sz,b)=>{J.setFont('helvetica',b?'bold':'normal');J.setFontSize(sz);const ln=J.splitTextToSize(str,CW);if(y+ln.length*sz*.42>282)np();J.text(ln,M,y);y+=ln.length*sz*.42+2};
+ let x=M;for(const k of['cepagri','unicamp','embrapa']){const u=(D.LOGOS||{})[k];if(u){const [iw,ih]=await imgSize(u),h=10,w2=Math.min(34,h*iw/ih);try{J.addImage(u,'PNG',x,y,w2,h)}catch(e){}x+=w2+6}}
+ if(x>M)y+=13;
+ tx(`SINCA — Sistema Interestadual de Clima e Agrometeorologia — Relatório El Niño 2026/27 em ${D.nome||'Pelotas (RS)'}`,14,1);
+ tx(`Série diária: ${D.M[0].m} a ${D.last}. Referência mensal: ${s.nr=='OF'?'normal oficial 1971–2000':'amostral '+s.b0+'–'+s.b1}. Fonte: Embrapa Clima Temperado/UFPel/INMET; ONI: NOAA CPC.`,9);
+ const lm=[...R].reverse().find(r=>r.ta!=null||r.pr!=null)||{};
+ tx(`1. Último mês disponível (${lm.m||'—'})`,11,1);
+ const w1=[70,38,38,36];
+ const row=(a,w,b)=>{let xx=M;J.setFont('helvetica',b?'bold':'normal');J.setFontSize(8);a.forEach((c,i)=>{J.text(String(c),xx+1,y);xx+=w[i]});J.line(M,y+1.5,M+CW,y+1.5);y+=5.5};
+ row(['Variável','Mês','Normal','Δ'],w1,1);
+ [['Temp. média (°C)','ta',1],['Temp. máx. média (°C)','tx',1],['Temp. mín. média (°C)','tn',1],['Precipitação (mm)','pr',1],['Umidade relativa (%)','ur',0],['Radiação solar (MJ/m²/dia)','rs',1]].forEach(([n,k,d])=>{const c=(cl[lm.mo]||{})[k],v=lm[k];row([n,fm(v,d),fm(c,d),v!=null&&c!=null?(v-c>=0?'+':'')+fm(v-c,d):'—'],w1)});
+ y+=3;
+ const ks=Object.keys(D.ONI).sort(),km=ks[ks.length-1]||'',lo=km?D.ONI[km]:null;
+ tx(`2. Estado ENSO (ONI Niño 3.4): ${lo==null?'—':(lo>=0.5?'El Niño':lo<=-0.5?'La Niña':'Neutro')} (${fm(lo,2)} °C em ${km})`,11,1);
+ const oniP=Object.entries(D.ONI).filter(([m])=>m>='1998-01').map(([m,v])=>({m,v}));
+ const u1=await snap([{x:oniP.map(o=>o.m+'-01'),y:oniP.map(o=>o.v),mode:'lines',line:{color:'#111',width:1.5},name:'ONI'}],{shapes:shapes(D.M.filter(r=>r.m>='1998-01')),yaxis:{title:'ONI (°C)'},showlegend:false},900,320);
+ tx('Figura 1. ONI (Niño 3.4, NOAA) e fases El Niño (laranja) / La Niña (azul).',9,1);if(y+CW*320/900>270)np();
+ J.addImage(u1,'PNG',M,y,CW,CW*320/900);y+=CW*320/900+4;
+ tx('3. Comparação de eventos El Niño (jul–jun)',11,1);
+ const evs=[1997,2002,2009,2015,2023,2026],we=[30,22,26,48,48];
+ row(['Evento','ONI pico','Meses válidos','Chuva vs normal','ΔT média (°C)'],we,1);
+ evs.forEach(y0=>{const rs=R.filter(r=>(r.y==y0&&r.mo>=7)||(r.y==y0+1&&r.mo<=6)),v=rs.filter(r=>r.pr!=null&&r.cpr!=null);
+  const pp=v.length?100*(v.reduce((a,r)=>a+r.pr,0)/v.reduce((a,r)=>a+r.cpr,0)-1):null,tt=avg(rs.filter(r=>r.ata!=null).map(r=>r.ata)),pk=Math.max(...rs.filter(r=>r.oni!=null).map(r=>r.oni),-99);
+  row([`${y0}/${y0+1}`,pk>-90?fm(pk,2):'—',`${v.length}/12`,fm(pp,0)+' %',fm(tt,2)],we)});
+ y+=3;
+ const u2=await snap(evTr(R,cl),{xaxis:{type:'category'},yaxis:{title:'Chuva acumulada (mm)'}},900,360);
+ tx('Figura 2. Chuva acumulada desde julho do ano de início por evento vs. normal.',9,1);if(y+CW*360/900>270)np();
+ J.addImage(u2,'PNG',M,y,CW,CW*360/900);y+=CW*360/900+4;
+ np();
+ tx('4. Tendências anuais (Sen slope por década, IC 95%, Mann-Kendall p)',11,1);
+ const ysT=[...new Set(D.M.filter(r=>r.ta!=null).map(r=>+r.m.slice(0,4)))].sort((a,b)=>a-b);
+ const annT=ysT.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.ta!=null).map(r=>r.ta);return a.length>=8?avg(a):null});
+ const ysP=[...new Set(D.M.filter(r=>r.pr!=null).map(r=>+r.m.slice(0,4)))].sort((a,b)=>a-b);
+ const annP=ysP.map(y=>{const a=D.M.filter(r=>+r.m.slice(0,4)==y&&r.pr!=null).map(r=>r.pr);return a.length>=8?a.reduce((x,z)=>x+z,0):null});
+ const TT=trend(ysT,annT),TP=trend(ysP,annP);
+ const keyIdx=['SU','TR','FD','TX90p','TN90p','TX10p','TN10p','WSDI','DTR','Rx1day','Rx5day','R20mm','CDD','CWD','PRCPTOT'];
+ const wt=[32,18,22,22,22,20];row(['Índice','Unid.','Média','Sen/dec','IC95%','p'],wt,1);
+ row(['Temp. média anual','°C',fm(avg(annT.filter(v=>v!=null)),2),TT?fm(TT.sen*10,2):'—',TT?`${fm(TT.lo*10,2)}; ${fm(TT.hi*10,2)}`:'—',TT?fm(TT.p,3):'—'],wt);
+ row(['Precip. total anual','mm',fm(avg(annP.filter(v=>v!=null)),1),TP?fm(TP.sen*10,1):'—',TP?`${fm(TP.lo*10,1)}; ${fm(TP.hi*10,1)}`:'—',TP?fm(TP.p,3):'—'],wt);
+ keyIdx.forEach(code=>{const meta=D.META.find(m=>m[0]==code);if(!meta)return;
+  const vals=D.A.filter(a=>a[code]!=null).map(a=>({y:a.year,v:a[code]}));if(vals.length<5)return;
+  const T=trend(vals.map(o=>o.y),vals.map(o=>o.v));if(T)row([code,meta[3],fm(avg(vals.map(o=>o.v)),1),fm(T.sen*10,2),`${fm(T.lo*10,2)}; ${fm(T.hi*10,2)}`,fm(T.p,3)],wt)});
+ y+=3;
+ const u3=await snap([{x:ysT,y:annT,mode:'markers+lines',line:{color:'#B2182B'},name:'Temp. média'}],{yaxis:{title:'°C'},showlegend:false},900,300);
+ tx('Figura 3. Temperatura média anual.',9,1);if(y+CW*300/900>270)np();J.addImage(u3,'PNG',M,y,CW,CW*300/900);y+=CW*300/900+4;
+ const u4=await snap([{x:ysP,y:annP,mode:'markers+lines',line:{color:'#01665E'},name:'Precipitação total'}],{yaxis:{title:'mm'},showlegend:false},900,300);
+ tx('Figura 4. Precipitação total anual (a partir de 1998).',9,1);if(y+CW*300/900>270)np();J.addImage(u4,'PNG',M,y,CW,CW*300/900);y+=CW*300/900+4;
+ np();
+ tx('5. Metodologia e limitações',11,1);
+ tx('• Dados diários: boletins agroclimatológicos da Estação Agroclimatológica de Pelotas (Embrapa Clima Temperado/UFPel/INMET). 1971–1997: série histórica de temperatura (estação antiga, 2 m, sem ajuste de homogeneização); sem chuva antes de 1998.\n• Índices ETCCDI calculados sobre a série diária; percentis TX/TN com base 1971–2000 (janela 5 dias); chuva com base 1998–2020; sem bootstrap in-base.\n• Tendências: Sen slope com IC 95% e Mann-Kendall com inflação de variância lag-1 (aproximação).\n• ONI: NOAA CPC; El Niño (≥+0,5), La Niña (≤−0,5). Normais mensais: 1971–2000 (oficial) ou amostral selecionada.\n• Dados e código: repositório local agromet; gerado automaticamente.',8);
+ tx('Referências: Karl et al. (1999); Peterson et al. (2001); Zhang et al. (2005); NOAA CPC.',8);
+ foot();J.save(`sinca_relatorio_el_nino_${(D.nome||'pelotas').replace(/\W+/g,'_')}.pdf`)}
+function updateHeader(){const st=st; // placeholder
+}
+function updHead(){
+  const n=D.nome||D.titulo||'';
+  document.querySelectorAll('.st-name').forEach(e=>e.textContent=n);
+  const c=D.coord||''; const sc=$('stCoord'); if(sc)sc.textContent=c;
+  const ax1=$('linkXlsx'),ax2=$('linkXlsx2'); if(ax1&&D.xlsx)ax1.href=D.xlsx; if(ax2&&D.xlsx)ax2.href=D.xlsx;
+  const logoHTML=['cepagri','unicamp','embrapa'].map(k=>D.LOGOS&&D.LOGOS[k]?`<img src="${D.LOGOS[k]}" alt="${k}">`:'').join('');
+  const lg=$('logos'); if(lg) lg.innerHTML=logoHTML;
+  const fl=$('footLogos'); if(fl) fl.innerHTML=logoHTML;
+  const ft=$('footTxt'); if(ft) ft.innerHTML=`<b>${esc(D.titulo||D.nome)}</b> — ${esc(D.coord)}<br>${esc(t('fonte_txt'))}`;
+}
+function switchStation(id){ST_ID=id;D=STATIONS[id];D.META=ALL_META;D.LOGOS=ALL_LOGOS;D.STATIONS=STATIONS;MAP=null;updHead();show(cur)}
+function sr(k){const m=D.M[D.M.length-1].m,f=D.M[0].m;let a=f,b=m;if(k=='12'){let y=+m.slice(0,4),mo=+m.slice(5)-11;if(mo<1){mo+=12;y--}a=`${y}-${pad(mo)}`}$('fA').value=a;$('fB').value=b;show(cur)}
+function applyEvent(){const v=$('fEvt').value;if(!v)return;const [a,b]=v.split('|');$('fA').value=a;$('fB').value=b;show(cur)}
+const RN={overview:rOverview,season:rSeason,ext:rExt,enso:rEnso,agro:rAgro,qual:rQual,exp:rExp};
+function show(n){cur=n;TABS.forEach(k=>{$('p-'+k).classList.toggle('on',k==n)});document.querySelectorAll('.tab').forEach(e=>e.classList.toggle('on',e.dataset.t==n));
+ document.querySelectorAll('[data-i]').forEach(e=>e.textContent=t(e.dataset.i));
+ if($('fS').options[0])$('fS').options[0].text=t('all');if($('fE').options[0])$('fE').options[0].text=t('all');
+ RN[n]()}
+function onPub(){TABS.forEach(k=>{if(k!='exp')RN[k]()});show(cur)}
+function init(){$('tabs').innerHTML=TABS.map(k=>`<div class="tab" data-t="${k}" onclick="show('${k}')" data-i="t_${k}"></div>`).join('');
+ document.querySelectorAll('.plot').forEach(el=>{const h=el.closest('.card').querySelector('.hd');if(!h||h.querySelector('.acts'))return;
+  const d=document.createElement('div');d.className='acts';d.innerHTML=`<button onclick="ex('${el.id}','svg')">SVG</button><button onclick="ex('${el.id}','png',300)">PNG 300</button><button onclick="ex('${el.id}','png',600)">PNG 600</button><button onclick="csvP('${el.id}')">CSV</button>`;h.appendChild(d)});
+ const sel=$('fEst');if(sel){sel.innerHTML=Object.values(STATIONS).map(s=>`<option value="${s.id}">${esc(s.nome||s.id)}</option>`).join('');sel.value=ST_ID;}
+ if(D.M&&D.M.length){$('fA').value=D.M[0].m;$('fB').value=D.M[D.M.length-1].m}
+ ['fA','fB','fS','fE','b0','b1'].forEach(i=>$(i).onchange=()=>show(cur));
+ $('fL').onchange=()=>{L=$('fL').value;document.documentElement.lang=L;updHead();show(cur)};
+ updHead();show('overview')}
+
+function toggleDD(ev){ev.stopPropagation();const dd=ev.currentTarget.closest('.dd');if(!dd)return;document.querySelectorAll('.dd.open').forEach(d=>{if(d!==dd)d.classList.remove('open')});dd.classList.toggle('open')}
+function closeDD(ev){if(ev)ev.stopPropagation();document.querySelectorAll('.dd.open').forEach(d=>d.classList.remove('open'))}
+document.addEventListener('click',e=>{document.querySelectorAll('.dd.open').forEach(d=>{if(!d.contains(e.target))d.classList.remove('open')})});
+
+init();
+</script></body></html>

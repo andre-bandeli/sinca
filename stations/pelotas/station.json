@@ -1,0 +1,26 @@
+{
+  "id": "pelotas",
+  "nome": "Pelotas (RS)",
+  "titulo": "Estação Agroclimatológica de Pelotas",
+  "coord": "31°52'S 52°21'W · 13,24 m",
+  "lat": -31.87,
+  "lon": -52.36,
+  "alt": 13.24,
+  "base_t": [
+    1971,
+    2000
+  ],
+  "base_p": [
+    1998,
+    2020
+  ],
+  "diario": "data/diario.csv",
+  "resumo": "data/resumo.csv",
+  "pre_xlsx": "data/dados_temperatura_Pelotas_1971_2025.xlsx",
+  "oni": "data/oni.csv",
+  "source": {
+    "type": "embrapa_pdf",
+    "url_env": "AGROMET_BASE_URL_PELOTAS"
+  },
+  "temp_switch": "2013-01-01"
+}

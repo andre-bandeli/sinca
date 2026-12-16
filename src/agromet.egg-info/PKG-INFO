@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: agromet
+Version: 1.0.0
+Summary: SINCA — Sistema Interestadual de Clima e Agrometeorologia
+Requires-Python: >=3.10
+Requires-Dist: numpy
+Requires-Dist: pandas
+Requires-Dist: openpyxl
+Requires-Dist: pdfplumber
+Requires-Dist: requests

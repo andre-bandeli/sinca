@@ -1,0 +1,5 @@
+numpy
+pandas
+openpyxl
+pdfplumber
+requests
